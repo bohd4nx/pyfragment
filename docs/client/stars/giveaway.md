@@ -32,7 +32,6 @@ await client.giveaway_stars(
 
 - `ConfigurationError`
 - `ChannelNotFoundError`
-- `InsufficientBalanceError`
 - `VerificationError`
 
 ## Example

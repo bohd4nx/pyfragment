@@ -1,6 +1,6 @@
 # Marketplace Overview
 
-Marketplace methods are exposed directly on `FragmentClient` and via `client.marketplace` service.
+Marketplace methods are exposed directly on `FragmentClient`.
 
 If you only need one thing: pick the method by asset type (username, number, gift), then read `items`. Only gifts paginate in earnest (see below).
 

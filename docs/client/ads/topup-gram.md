@@ -30,7 +30,6 @@ await client.topup_gram(
 
 - `ConfigurationError`: invalid amount
 - `UserNotFoundError`: recipient not found on Fragment
-- `InsufficientBalanceError`: insufficient GRAM (ex TON) balance
 
 ## Example
 

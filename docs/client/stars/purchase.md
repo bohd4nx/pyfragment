@@ -38,7 +38,6 @@ The recipient is sent to Fragment as typed (Fragment parses `@username` and `t.m
 
 - `ConfigurationError`: invalid amount or payment method
 - `UserNotFoundError`: the username doesn't exist, or belongs to a channel or bot
-- `InsufficientBalanceError`: the wallet can't cover the payment plus the gas reserve (`balance`, `required`, `currency`)
 - `VerificationError`: verification/KYC required for operation
 
 ## Example

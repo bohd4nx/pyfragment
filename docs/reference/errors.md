@@ -20,7 +20,6 @@ Tell failures apart by exception class and attributes, never by message text.
     - `ParseError`
     - `AnonymousNumberError`
   - `ChainError` — the GRAM (ex TON) side
-    - `InsufficientBalanceError` — `balance`, `required` (exact `Decimal`s), `currency`
     - `ProviderError` — tonapi/toncenter failed: `status` (retryable)
     - `TransactionError` — Fragment's transaction can't be signed (invalid, or its invoice expired: retryable)
   - `UnexpectedError`
@@ -35,7 +34,6 @@ Tell failures apart by exception class and attributes, never by message text.
 from pyfragment import (
     ConfigurationError,
     FragmentError,
-    InsufficientBalanceError,
     SessionExpiredError,
     UserNotFoundError,
 )
@@ -44,8 +42,6 @@ try:
     result = await client.purchase_stars("@username", amount=500)
 except UserNotFoundError:
     ...  # recipient does not exist on Fragment
-except InsufficientBalanceError as error:
-    ...  # top up error.required - error.balance error.currency
 except SessionExpiredError:
     ...  # refresh the Fragment cookies
 except ConfigurationError:
@@ -56,10 +52,10 @@ except FragmentError as error:
 
 ## Method-to-error mapping
 
-- Stars purchase: `ConfigurationError`, `UserNotFoundError`, `InsufficientBalanceError`, `VerificationError`
+- Stars purchase: `ConfigurationError`, `UserNotFoundError`, `VerificationError`
 - Premium purchase: the same plus `AlreadySubscribedError` (raised as soon as Fragment reports it at recipient lookup)
-- Stars/Premium giveaway: `ConfigurationError`, `ChannelNotFoundError`, `InsufficientBalanceError`, `VerificationError`
-- Ads operations: `ConfigurationError`, `UserNotFoundError`, `InsufficientBalanceError`, `VerificationError`
+- Stars/Premium giveaway: `ConfigurationError`, `ChannelNotFoundError`, `VerificationError`
+- Ads operations: `ConfigurationError`, `UserNotFoundError`, `VerificationError`
 - Any call to Fragment: `SessionExpiredError`, `HTTPStatusError`, `NetworkError`
 - Wallet and transfer lookups: `ProviderError`
 

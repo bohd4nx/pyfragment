@@ -12,5 +12,4 @@ Use the second method to fund your own Telegram Ads account.
 
 - `ConfigurationError`
 - `UserNotFoundError` (for recipient/account issues)
-- `InsufficientBalanceError`
 - `VerificationError`
