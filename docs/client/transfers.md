@@ -23,30 +23,30 @@ client = FragmentClient(..., wallet_version="V5R1", max_batch=50)
 - Payments queue per wallet within a process, so share one client (or a few) per process to let them group. Clients that share a wallet share its queue, and a group follows its first payment's client: give them the same `max_batch` and `transfer_coordinator`.
 - Payments of one group share `msg_hash` and `boc`; each still gets its own `TransferIntent` and its own `on_transfer_prepared` call.
 - A payment whose invoice expired while queued fails as retryable.
-- Cancelling a purchase (or a timeout such as `asyncio.wait_for`) only stops it while it is still queued. Once its group is being signed and sent, the transfer goes out anyway and the caller never sees its `transaction_id`: don't blindly retry after a timeout, use `on_transfer_prepared` (or the `Ref#…` in the transfer's comment) to find out.
-- `on_transfer_prepared` runs in a task of its own, with a copy of the context (`contextvars`) of the purchase that queued it. A task-scoped resource, such as a session scoped to the current task, is not the caller's. If it raises for one payment, nothing is sent for the whole group.
+- Cancelling a purchase (or a timeout such as `asyncio.wait_for`) only stops it while it is still queued. Once its group is being signed and sent, the transfer goes out anyway and the caller never sees its `transaction_id` (the log says `Payment sent after its caller was cancelled` with its `msg_hash` and `comment`; if every caller of a group is cancelled before the send, nothing is sent). Don't blindly retry after a timeout: use `on_transfer_prepared` or the log to find out.
+- `on_transfer_prepared` runs in a task of its own, with a copy of the context (`contextvars`) of the purchase that queued it. A task-scoped resource, such as a session scoped to the current task, is not the caller's. If it raises for one payment, only that payment fails and is not sent: the message is signed again without it, and the hooks of the other payments are called again with the new intent (same `req_id`, new `msg_hash`), so key what you store by `req_id`.
 - Rate limits (HTTP 429) and transient errors of the blockchain provider are retried by its client (tonutils' default HTTP retry policy).
 
 ### Several processes
 
-Pass the same `TransferCoordinator` to every process that signs from the wallet. It is a lock plus the seqno of the last sent message, so the next group waits for the previous one to land:
+Pass the same `TransferCoordinator` to every process that signs from the wallet. It is a lock plus the seqno of the last sent message, per wallet address, so the next group waits for the previous one to land:
 
 ```python
 class RedisCoordinator:
-    def lock(self):
-        return redis.lock("wallet", timeout=120, blocking_timeout=300)
+    def lock(self, address: str):
+        return redis.lock(f"lock:{address}", timeout=120, blocking_timeout=300)
 
-    async def load_pending(self):  # (seqno, valid_until) or None
+    async def load_pending(self, address: str):  # (seqno, valid_until) or None
         ...
 
-    async def save_pending(self, seqno: int, valid_until: float) -> None:
+    async def save_pending(self, address: str, seqno: int, valid_until: float) -> None:
         ...
 
 
 client = FragmentClient(..., transfer_coordinator=RedisCoordinator())
 ```
 
-Without one, the default coordinator covers a single process. A coordinator serves one wallet: its lock and pending seqno carry no wallet address, so key them by the wallet (or use one instance per wallet) when you run several.
+Without one, the default coordinator covers a single process. Every coordinator call names the wallet, so one instance serves any number of wallets.
 
 ## When a purchase fails
 
@@ -81,7 +81,7 @@ async def save(intent: TransferIntent) -> None:
 client = FragmentClient(..., on_transfer_prepared=save)
 ```
 
-If the callback raises, nothing is sent (for a batched group: for none of its payments).
+If the callback raises, that payment is not sent (the other payments of its group still are, signed again; their callbacks run again with the new `msg_hash`, so store by `req_id`).
 
 `TransferIntent` fields: `msg_hash`, `boc`, `destination`, `amount_nano`, `comment`, `payment_method`, `req_id`, `valid_until`.
 

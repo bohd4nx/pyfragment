@@ -31,7 +31,7 @@ FragmentClient(
 - `headers`: custom HTTP headers for Fragment API calls — defaults to `BASE_HEADERS` when omitted; a `None` value for a key omits that header instead of sending it empty
 - `confirm_timeout`: seconds to wait for Fragment's confirmation after paying; `0` reports the purchase right away
 - `on_transfer_prepared`: async callback receiving each signed transfer before it is sent — see [Payment Safety](../client/transfers.md)
-- `transfer_coordinator`: lock plus last sent seqno, shared by processes that buy from one wallet — see [Concurrency and batching](../client/transfers.md#concurrency-and-batching)
+- `transfer_coordinator`: lock plus last sent seqno per wallet address, shared by processes that buy from one wallet — see [Concurrency and batching](../client/transfers.md#concurrency-and-batching)
 - `max_batch`: most payments sent in one message of the wallet (default `1`; the wallet caps it) — see [Concurrency and batching](../client/transfers.md#concurrency-and-batching)
 
 ## Wallets

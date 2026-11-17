@@ -13,7 +13,7 @@ Exported result models (the purchase results share the `PaymentResult` base: `tr
 - `WalletInfo(address, state, gram_balance, usdt_balance)` — exact `Decimal` balances; `usdt_balance` is `None` if the USDT lookup failed (the balance is unknown, not zero)
 - `Recipient(recipient, username, name, photo, myself)` — from `check_stars_recipient()` / `check_premium_recipient()`
 - `TransferIntent(msg_hash, boc, destination, amount_nano, comment, payment_method, req_id, valid_until)` — passed to `on_transfer_prepared`
-- `TransferCoordinator`, `LocalTransferCoordinator` — lock plus last sent seqno of a wallet, for `FragmentClient(transfer_coordinator=...)` (see [Concurrency and batching](../client/transfers.md#concurrency-and-batching))
+- `TransferCoordinator`, `LocalTransferCoordinator` — lock plus last sent seqno per wallet address, for `FragmentClient(transfer_coordinator=...)` (see [Concurrency and batching](../client/transfers.md#concurrency-and-batching))
 - `LoginCodeResult(number, code, active_sessions)`
 - `TerminateSessionsResult(number, message)`
 - `UsernamesResult(items, next_offset_id)`, `NumbersResult(items, next_offset_id)`, `GiftsResult(items, next_offset)` — `items` is a list of `AuctionItem` (`slug`, `name`, `status`, `price`, `date`)
