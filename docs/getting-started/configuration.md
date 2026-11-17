@@ -12,9 +12,10 @@ FragmentClient(
     timeout: float = 30.0,
     headers: dict[str, str | None] | None = None,
     mnemonic_type: str | None = None,
-    gas_reserve: Decimal | float | str = Decimal("0.05"),
     confirm_timeout: float = 60.0,
     on_transfer_prepared: Callable[[TransferIntent], Awaitable[None]] | None = None,
+    transfer_coordinator: TransferCoordinator | None = None,
+    max_batch: int = 1,
 )
 ```
 
@@ -28,9 +29,10 @@ FragmentClient(
 - `api_provider`: blockchain API provider — `"tonapi"` (default) or `"toncenter"`
 - `timeout`: request timeout in seconds
 - `headers`: custom HTTP headers for Fragment API calls — defaults to `BASE_HEADERS` when omitted; a `None` value for a key omits that header instead of sending it empty
-- `gas_reserve`: GRAM (ex TON) the wallet must keep on top of a payment for fees (exact; a float is read through `str`)
 - `confirm_timeout`: seconds to wait for Fragment's confirmation after paying; `0` reports the purchase right away
 - `on_transfer_prepared`: async callback receiving each signed transfer before it is sent — see [Payment Safety](../client/transfers.md)
+- `transfer_coordinator`: lock plus last sent seqno, shared by processes that buy from one wallet — see [Concurrency and batching](../client/transfers.md#concurrency-and-batching)
+- `max_batch`: most payments sent in one message of the wallet (default `1`; the wallet caps it) — see [Concurrency and batching](../client/transfers.md#concurrency-and-batching)
 
 ## Wallets
 
@@ -105,7 +107,7 @@ At initialization, library validates:
 - cookie shape and required keys,
 - supported wallet version,
 - supported API provider and mnemonic type,
-- `gas_reserve` and `confirm_timeout`,
+- `confirm_timeout` and `max_batch`,
 - parseability of cookie JSON strings.
 
 Constructor-level issues are raised as `ConfigurationError` or `CookieError`.

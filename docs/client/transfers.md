@@ -6,9 +6,46 @@ Every purchase ends with a GRAM (ex TON) transfer signed by your wallet. This pa
 
 - **A transfer is signed and sent once.** A second payment is never made.
 - **A transfer expires.** The signed message is valid for at most 60 seconds, and never past the deadline Fragment set for the invoice. An already-expired invoice is not paid.
-- **Send errors are logged, not raised.** The blockchain provider's answer to the send call is not the source of truth — toncenter answers 500 to some sends that went through. Fragment's confirmation API is.
-- **Fragment's payload is signed byte for byte**, and the balance is checked before signing, in exact integer units.
-- **Purchases from one client run one at a time.** If several processes share a seed, serialize their purchases yourself (for example with a lock in Redis). Keep the system clock synced (NTP).
+- **Send errors are logged, not raised.** The blockchain provider's answer to the send call is not the source of truth — toncenter answers 500 to some sends that went through. Only a definite rejection (HTTP 4xx other than 429) raises `ProviderError` with `retryable=False`.
+- **Fragment's payload is signed byte for byte**, in exact integer units. The balance is not checked: a wallet that can't pay fails on-chain and Fragment never confirms the transfer (`confirmed=False`). Check it first with `get_wallet()`.
+- **Purchases run concurrently; only signing and sending is serialized.** Waiting for Fragment's confirmation never holds up another purchase. Processes that share a seed pass one shared `TransferCoordinator` (for example backed by Redis) to the client. Keep the system clock synced (NTP).
+
+## Concurrency and batching
+
+A node rejects a message whose seqno is ahead of the chain, so a wallet can land one message per block (about 5 seconds). Payments therefore queue per wallet, and while one message waits for its block the next ones pile up. With `max_batch` above `1` everything that has queued goes out together in **one external message**: one seqno and one provider call for the whole group. A lone payment is never held back to wait for company.
+
+```python
+client = FragmentClient(..., wallet_version="V5R1", max_batch=50)
+```
+
+- Any purchase queues this way — Stars, Premium, giveaways, GRAM top-up, Ads recharge, in GRAM or USDT — and different kinds can share one message.
+- The wallet caps the group: W5 and Telegram Wallet 255, V4R2 4, HighloadV2 254, HighloadV3R1 64516.
+- Payments queue per wallet within a process, so share one client (or a few) per process to let them group.
+- Payments of one group share `msg_hash` and `boc`; each still gets its own `TransferIntent` and its own `on_transfer_prepared` call.
+- A payment whose invoice expired while queued fails as retryable.
+- If `on_transfer_prepared` raises for one payment, nothing is sent for the whole group.
+- Rate limits (HTTP 429) and transient errors of the blockchain provider are retried by its client (tonutils' default HTTP retry policy).
+
+### Several processes
+
+Pass the same `TransferCoordinator` to every process that signs from the wallet. It is a lock plus the seqno of the last sent message, so the next group waits for the previous one to land:
+
+```python
+class RedisCoordinator:
+    def lock(self):
+        return redis.lock("wallet", timeout=120, blocking_timeout=300)
+
+    async def load_pending(self):  # (seqno, valid_until) or None
+        ...
+
+    async def save_pending(self, seqno: int, valid_until: float) -> None:
+        ...
+
+
+client = FragmentClient(..., transfer_coordinator=RedisCoordinator())
+```
+
+Without one, the default coordinator covers a single process.
 
 ## When a purchase fails
 
@@ -17,8 +54,6 @@ Every error has `retryable`. `True` means nothing was paid and the purchase can 
 ```python
 try:
     result = await client.purchase_stars("@username", amount=500)
-except InsufficientBalanceError as error:
-    print(f"need {error.required} {error.currency}, have {error.balance}")
 except SessionExpiredError:
     ...  # refresh the Fragment cookies
 except UserNotFoundError:
@@ -45,12 +80,14 @@ async def save(intent: TransferIntent) -> None:
 client = FragmentClient(..., on_transfer_prepared=save)
 ```
 
-If the callback raises, nothing is sent.
+If the callback raises, nothing is sent (for a batched group: for none of its payments).
 
 `TransferIntent` fields: `msg_hash`, `boc`, `destination`, `amount_nano`, `comment`, `payment_method`, `req_id`, `valid_until`.
 
 ## `confirmed`
 
 After paying, the client reports the transfer to Fragment and waits up to `confirm_timeout` seconds (default `60`, `0` to skip waiting) for Fragment to acknowledge it. `confirmed=False` doesn't mean the purchase failed — the payment is already on-chain. **Never retry a purchase just because `confirmed` is `False`.**
+
+Fragment reports its progress per session, not per invoice. With several purchases in flight (and always with batching), `confirmed=True` can reflect another purchase's payment. The proof that a payment went out is its transfer on-chain: look it up by the `Ref#…` in `comment`, or by `msg_hash` from `on_transfer_prepared`.
 
 See [Result Models](../reference/models.md#confirmed).

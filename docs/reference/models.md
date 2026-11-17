@@ -13,6 +13,7 @@ Exported result models (the purchase results share the `PaymentResult` base: `tr
 - `WalletInfo(address, state, gram_balance, usdt_balance)` — exact `Decimal` balances; `usdt_balance` is `None` if the USDT lookup failed (the balance is unknown, not zero)
 - `Recipient(recipient, username, name, photo, myself)` — from `check_stars_recipient()` / `check_premium_recipient()`
 - `TransferIntent(msg_hash, boc, destination, amount_nano, comment, payment_method, req_id, valid_until)` — passed to `on_transfer_prepared`
+- `TransferCoordinator`, `LocalTransferCoordinator` — lock plus last sent seqno of a wallet, for `FragmentClient(transfer_coordinator=...)` (see [Concurrency and batching](../client/transfers.md#concurrency-and-batching))
 - `LoginCodeResult(number, code, active_sessions)`
 - `TerminateSessionsResult(number, message)`
 - `UsernamesResult(items, next_offset_id)`, `NumbersResult(items, next_offset_id)`, `GiftsResult(items, next_offset)` — `items` is a list of `AuctionItem` (`slug`, `name`, `status`, `price`, `date`)
@@ -52,7 +53,7 @@ Most high-level methods return one of these dataclasses.
 
 ## `confirmed`
 
-`StarsResult`, `PremiumResult`, `AdsTopupResult`, `AdsRechargeResult`, `StarsGiveawayResult`, and `PremiumGiveawayResult` all carry a `confirmed: bool` field. A result is returned only once its GRAM (ex TON)/USDT transfer is on-chain: the payment happened. `confirmed` reflects a separate, best-effort step: after paying, the client reports the transaction to Fragment and waits (up to `confirm_timeout`, 60s by default) for Fragment's own backend to acknowledge it. If that wait times out or the report call fails, `confirmed` is `False` although the payment went through — the method does not raise in that case. Treat `confirmed` as a UI/observability signal, not as the source of truth for whether the purchase happened.
+`StarsResult`, `PremiumResult`, `AdsTopupResult`, `AdsRechargeResult`, `StarsGiveawayResult`, and `PremiumGiveawayResult` all carry a `confirmed: bool` field. A result is returned once its GRAM (ex TON)/USDT transfer was signed and broadcast. `confirmed` reflects a separate, best-effort step: after paying, the client reports the transaction to Fragment and waits (up to `confirm_timeout`, 60s by default) for Fragment's own backend to acknowledge it. If that wait times out or the report call fails, `confirmed` is `False` although the payment went through — the method does not raise in that case. Treat `confirmed` as a UI/observability signal, not as the source of truth for whether the purchase happened: Fragment reports per session, so with purchases in flight together it can reflect another one's payment (see [Payment Safety](../client/transfers.md#confirmed)).
 
 **Never retry a purchase just because `confirmed` is `False`** — that would pay twice. See [Payment Safety](../client/transfers.md).
 

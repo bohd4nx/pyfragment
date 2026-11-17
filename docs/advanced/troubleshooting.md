@@ -25,8 +25,7 @@ If `get_wallet()` shows an address your wallet app doesn't, the `wallet_version`
 
 ## Balance/transaction failures
 
-- `InsufficientBalanceError`: `balance`, `required` and `currency` say what is missing. The gas reserve
-  (`gas_reserve`, 0.33 GRAM by default) is required on top of the payment.
+- An underfunded wallet isn't detected up front: the transfer fails on-chain, nothing is paid and `confirmed` stays `False`. Check the balance with `get_wallet()` first.
 - `ProviderError`: tonapi/toncenter failed (a rejected API key shows up here with the provider's message, e.g.
   `401 invalid token`). Nothing was sent.
 - USDT has to be on the **Fragment-linked wallet**.
@@ -36,7 +35,7 @@ If `get_wallet()` shows an address your wallet app doesn't, the `wallet_version`
 The transaction already broadcast successfully — `transaction_id` is set and the payment happened. `confirmed` is a
 separate, best-effort signal: after broadcasting, the client reports the transaction to Fragment and waits up to ~60s
 (`confirm_timeout`) for Fragment's own backend to acknowledge it. A `False` value just means that acknowledgement didn't arrive in time
-(slow Fragment backend, network blip); it does not mean the purchase failed or should be retried. See
+(slow Fragment backend, network blip); it does not mean the purchase failed or should be retried. The reverse holds too: Fragment confirms per session, so `confirmed=True` can come from another purchase running at the same time. To be sure a payment went out, find its transfer on-chain by the `Ref#…` in `comment`. See
 [Result Models](../reference/models.md#confirmed).
 
 ## A purchase failed and left an open invoice
