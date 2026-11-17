@@ -23,7 +23,8 @@ client = FragmentClient(..., wallet_version="V5R1", max_batch=50)
 - Payments queue per wallet within a process, so share one client (or a few) per process to let them group. Clients that share a wallet share its queue, and a group follows its first payment's client: give them the same `max_batch` and `transfer_coordinator`.
 - Payments of one group share `msg_hash` and `boc`; each still gets its own `TransferIntent` and its own `on_transfer_prepared` call.
 - A payment whose invoice expired while queued fails as retryable.
-- If `on_transfer_prepared` raises for one payment, nothing is sent for the whole group.
+- Cancelling a purchase (or a timeout such as `asyncio.wait_for`) only stops it while it is still queued. Once its group is being signed and sent, the transfer goes out anyway and the caller never sees its `transaction_id`: don't blindly retry after a timeout, use `on_transfer_prepared` (or the `Ref#…` in the transfer's comment) to find out.
+- `on_transfer_prepared` runs in a task of its own, with a copy of the context (`contextvars`) of the purchase that queued it. A task-scoped resource, such as a session scoped to the current task, is not the caller's. If it raises for one payment, nothing is sent for the whole group.
 - Rate limits (HTTP 429) and transient errors of the blockchain provider are retried by its client (tonutils' default HTTP retry policy).
 
 ### Several processes
@@ -45,7 +46,7 @@ class RedisCoordinator:
 client = FragmentClient(..., transfer_coordinator=RedisCoordinator())
 ```
 
-Without one, the default coordinator covers a single process.
+Without one, the default coordinator covers a single process. A coordinator serves one wallet: its lock and pending seqno carry no wallet address, so key them by the wallet (or use one instance per wallet) when you run several.
 
 ## When a purchase fails
 

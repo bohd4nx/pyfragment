@@ -25,7 +25,7 @@ If `get_wallet()` shows an address your wallet app doesn't, the `wallet_version`
 
 ## Balance/transaction failures
 
-- An underfunded wallet isn't detected up front: the transfer fails on-chain, nothing is paid and `confirmed` stays `False`, exactly as for a slow confirmation. Check the balance with `get_wallet()` first, and look the transfer up by `transaction_id` before retrying.
+- An underfunded wallet isn't detected up front: the transfer fails on-chain, nothing is paid and `confirmed` stays `False`, exactly as for a slow confirmation. Check the balance with `get_wallet()` first, and look the transfer up by `transaction_id` before retrying. A wallet that can't even pay the fee never advances its seqno, so the next payments of that wallet wait for the unlanded message to expire (up to 60 seconds each).
 - `ProviderError`: tonapi/toncenter failed (a rejected API key shows up here with the provider's message, e.g.
   `401 invalid token`). Nothing was sent.
 - USDT has to be on the **Fragment-linked wallet**.
