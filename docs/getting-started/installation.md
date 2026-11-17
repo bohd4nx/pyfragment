@@ -4,7 +4,7 @@ You can be up and running in under a minute.
 
 ## Requirements
 
-- Python 3.11 – 3.14
+- Python 3.11 – 3.15
 
 ## Install from PyPI
 
