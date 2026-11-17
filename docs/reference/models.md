@@ -60,7 +60,7 @@ Most high-level methods return one of these dataclasses.
 ## Methods without dataclass return
 
 - `toggle_login_codes()`: returns `None`
-- `logout()`, `disconnect_wallet()`: return `None`
+- `logout()`, `link_wallet()`, `disconnect_wallet()`: return `None`
 - `call()`: returns `dict[str, Any]` (raw Fragment API response)
 
 **Use these models directly in your app layer and avoid passing raw dictionaries around.**

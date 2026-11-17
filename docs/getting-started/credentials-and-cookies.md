@@ -1,10 +1,10 @@
 # Credentials and Cookies
 
-This page covers the three things you need before making real requests: Tonapi key, wallet seed, and Fragment cookies.
+This page covers the three things you need before making real requests: a blockchain API key, wallet seed, and Fragment cookies.
 
-## Tonapi key
+## API key
 
-Generate an API key at https://tonconsole.com.
+Generate an API key at https://tonconsole.com (tonapi, the default) or get one from [@toncenter](https://t.me/toncenter) and pass `api_provider="toncenter"`.
 
 ## Seed phrase
 

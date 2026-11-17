@@ -56,7 +56,7 @@ Every Fragment `/api` method the library calls (`ApiMethod.SEARCH_STARS_RECIPIEN
 
 ## ApiError
 
-Error texts Fragment returns in the `error` field of an HTTP 200 response (`BAD_REQUEST`, `INVALID_METHOD`, `ACCESS_DENIED`, `NOT_A_USER`, `ALREADY_SUBSCRIBED`). Fragment reports failures in the body, not in the HTTP status.
+Error texts Fragment returns in the `error` field of an HTTP 200 response (`BAD_REQUEST`, `INVALID_METHOD`, `ACCESS_DENIED`, `NOT_A_USER`, `NO_USERS_FOUND`, `NO_CHANNELS_FOUND`, `ALREADY_SUBSCRIBED`). Fragment reports failures in the body, not in the HTTP status.
 
 ## AuctionSort / AuctionFilter / MarketplaceType / GiftAttribute
 

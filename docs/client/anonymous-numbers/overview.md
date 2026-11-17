@@ -12,5 +12,6 @@ Available methods:
 
 - `AnonymousNumberError.NOT_OWNED`
 - `AnonymousNumberError.TERMINATE_FAILED`
+- `AnonymousNumberError.TOGGLE_FAILED`
 
 **If a number is not owned by your account, requests will fail.**

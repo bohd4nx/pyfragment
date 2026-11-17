@@ -19,7 +19,7 @@ async def main() -> None:
             "stel_token": "...",
             "stel_ton_token": "...",
         },
-        wallet_version="V5R1",   # or "V4R2", "HighloadV2", "HighloadV3R1"
+        wallet_version="V5R1",   # or "V4R2", "HighloadV2", "HighloadV3R1", "TG"
         api_provider="tonapi",   # or "toncenter"
     ) as client:
         wallet = await client.get_wallet()
