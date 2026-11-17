@@ -53,9 +53,9 @@ Most high-level methods return one of these dataclasses.
 
 ## `confirmed`
 
-`StarsResult`, `PremiumResult`, `AdsTopupResult`, `AdsRechargeResult`, `StarsGiveawayResult`, and `PremiumGiveawayResult` all carry a `confirmed: bool` field. A result is returned once its GRAM (ex TON)/USDT transfer was signed and broadcast. `confirmed` reflects a separate, best-effort step: after paying, the client reports the transaction to Fragment and waits (up to `confirm_timeout`, 60s by default) for Fragment's own backend to acknowledge it. If that wait times out or the report call fails, `confirmed` is `False` although the payment went through — the method does not raise in that case. Treat `confirmed` as a UI/observability signal, not as the source of truth for whether the purchase happened: Fragment reports per session, so with purchases in flight together it can reflect another one's payment (see [Payment Safety](../client/transfers.md#confirmed)).
+`StarsResult`, `PremiumResult`, `AdsTopupResult`, `AdsRechargeResult`, `StarsGiveawayResult`, and `PremiumGiveawayResult` all carry a `confirmed: bool` field. A result is returned once its GRAM (ex TON)/USDT transfer was signed and broadcast. `confirmed` reflects a separate, best-effort step: after paying, the client reports the transaction to Fragment and waits (up to `confirm_timeout`, 60s by default) for Fragment's own backend to acknowledge it. If that wait times out or the report call fails, `confirmed` is `False` — usually although the payment went through, but an underfunded wallet looks the same, because its transfer fails on-chain; the method does not raise in either case. Treat `confirmed` as a UI/observability signal, not as the source of truth for whether the purchase happened: Fragment reports per session, so with purchases in flight together it can reflect another one's payment (see [Payment Safety](../client/transfers.md#confirmed)).
 
-**Never retry a purchase just because `confirmed` is `False`** — that would pay twice. See [Payment Safety](../client/transfers.md).
+**Never retry a purchase just because `confirmed` is `False`** — that could pay twice. Look the transfer up on-chain by `transaction_id` first. See [Payment Safety](../client/transfers.md).
 
 ## Methods without dataclass return
 

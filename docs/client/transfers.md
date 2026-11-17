@@ -20,7 +20,7 @@ client = FragmentClient(..., wallet_version="V5R1", max_batch=50)
 
 - Any purchase queues this way — Stars, Premium, giveaways, GRAM top-up, Ads recharge, in GRAM or USDT — and different kinds can share one message.
 - The wallet caps the group: W5 and Telegram Wallet 255, V4R2 4, HighloadV2 254, HighloadV3R1 64516.
-- Payments queue per wallet within a process, so share one client (or a few) per process to let them group.
+- Payments queue per wallet within a process, so share one client (or a few) per process to let them group. Clients that share a wallet share its queue, and a group follows its first payment's client: give them the same `max_batch` and `transfer_coordinator`.
 - Payments of one group share `msg_hash` and `boc`; each still gets its own `TransferIntent` and its own `on_transfer_prepared` call.
 - A payment whose invoice expired while queued fails as retryable.
 - If `on_transfer_prepared` raises for one payment, nothing is sent for the whole group.
@@ -86,7 +86,7 @@ If the callback raises, nothing is sent (for a batched group: for none of its pa
 
 ## `confirmed`
 
-After paying, the client reports the transfer to Fragment and waits up to `confirm_timeout` seconds (default `60`, `0` to skip waiting) for Fragment to acknowledge it. `confirmed=False` doesn't mean the purchase failed — the payment is already on-chain. **Never retry a purchase just because `confirmed` is `False`.**
+After paying, the client reports the transfer to Fragment and waits up to `confirm_timeout` seconds (default `60`, `0` to skip waiting) for Fragment to acknowledge it. `confirmed=False` usually means Fragment was slow, but it is also what an underfunded wallet looks like: its transfer fails on-chain and Fragment never confirms it. **Don't retry just because `confirmed` is `False`, and don't assume it was paid either: look the transfer up on-chain by `transaction_id` (or the `Ref#…` in `comment`) first.**
 
 Fragment reports its progress per session, not per invoice. With several purchases in flight (and always with batching), `confirmed=True` can reflect another purchase's payment. The proof that a payment went out is its transfer on-chain: look it up by the `Ref#…` in `comment`, or by `msg_hash` from `on_transfer_prepared`.
 
