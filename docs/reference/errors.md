@@ -10,6 +10,7 @@ Tell failures apart by exception class and attributes, never by message text.
     - `CookieError` — unreadable cookies or missing `stel_*` keys
   - `FragmentAPIError` — Fragment's API answered with an error (the message is Fragment's own text)
     - `NetworkError` — Fragment could not be reached (retryable)
+    - `ServerError` — Fragment answered "Server error" in a normal response (retryable)
     - `HTTPStatusError` — unexpected HTTP status: `status`, `url` (retryable for 429 and 5xx)
     - `SessionExpiredError` — the session behind the cookies is logged out: refresh the cookies
     - `RecipientError`
@@ -63,7 +64,7 @@ except FragmentError as error:
 - Stars giveaway: `ConfigurationError`, `ChannelNotFoundError`, `InvalidPackageError`, `AboveMaximumError`, `InvoiceExpiredError`, `VerificationError`
 - Premium giveaway: `ConfigurationError`, `ChannelNotFoundError`, `AboveMaximumError`, `InvoiceExpiredError`, `VerificationError`
 - `link_wallet()`: `WalletAlreadyLinkedError`
-- Any call to Fragment: `SessionExpiredError`, `HTTPStatusError`, `NetworkError`
+- Any call to Fragment: `SessionExpiredError`, `HTTPStatusError`, `ServerError`, `NetworkError`
 - Wallet and transfer lookups: `ProviderError`
 
 ## Canonical messages
