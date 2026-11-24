@@ -20,7 +20,7 @@ await client.purchase_stars(
 - `show_sender`: controls sender visibility on recipient side
 - `payment_method`: `PaymentMethod.GRAM` (default) or `PaymentMethod.USDT_GRAM` — any other value raises `ConfigurationError`
 
-**Amount must be between `50` and `10_000_000`.**
+**Amount must be between `50` and `10_000_000`.** Fragment can set a higher minimum for a particular recipient; it then raises `BelowMinimumError` with the figure in `.minimum`.
 
 ## Return
 
@@ -38,6 +38,9 @@ The recipient is sent to Fragment as typed (Fragment parses `@username` and `t.m
 
 - `ConfigurationError`: invalid amount or payment method
 - `UserNotFoundError`: the username doesn't exist, or belongs to a channel or bot
+- `BelowMinimumError`: Fragment sells this recipient no fewer than `minimum` Stars (for some accounts far above `50`, e.g. 35,000)
+- `AboveMaximumError`: more than Fragment sells (`maximum`)
+- `InvoiceExpiredError`: the invoice expired before it was paid (retryable, nothing was charged)
 - `VerificationError`: verification/KYC required for operation
 
 ## Example

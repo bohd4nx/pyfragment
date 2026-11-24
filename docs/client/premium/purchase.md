@@ -39,6 +39,7 @@ The recipient is sent to Fragment as typed (Fragment parses `@username` and `t.m
 - `ConfigurationError`
 - `UserNotFoundError`: the username doesn't exist, or belongs to a channel or bot
 - `AlreadySubscribedError`: the recipient already has Telegram Premium
+- `InvoiceExpiredError`: the invoice expired before it was paid (retryable, nothing was charged)
 - `VerificationError`
 
 ## Example

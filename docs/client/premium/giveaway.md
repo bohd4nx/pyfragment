@@ -31,7 +31,9 @@ await client.giveaway_premium(
 ## Typical errors
 
 - `ConfigurationError`
-- `ChannelNotFoundError`
+- `ChannelNotFoundError`: unknown name, or a user or bot instead of a channel
+- `AboveMaximumError`: more subscriptions than Fragment allows (`maximum`)
+- `InvoiceExpiredError`: the invoice expired before it was paid (retryable, nothing was charged)
 - `VerificationError`
 
 ## Example

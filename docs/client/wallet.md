@@ -45,3 +45,4 @@ async with FragmentClient(...) as client:
 ## Errors
 
 - `SessionExpiredError`: session cookies are invalid or expired.
+- `WalletAlreadyLinkedError`: `link_wallet()` on a wallet that is already linked. Safe to ignore.

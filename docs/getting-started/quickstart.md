@@ -39,10 +39,28 @@ asyncio.run(main())
 
 If this script returns wallet data, your setup is healthy.
 
+Fragment can refuse a request for reasons that depend on the recipient or the amount. Each has its own exception, so you never need to read message text:
+
+```python
+from pyfragment import BelowMinimumError, FragmentError, UserNotFoundError
+
+try:
+    await client.purchase_stars(recipient, amount=50)
+except BelowMinimumError as error:
+    print(f"Fragment sells this recipient at least {error.minimum} Stars")
+except UserNotFoundError:
+    print("No such user on Fragment")
+except FragmentError as error:
+    print(f"Failed (retryable={error.retryable}): {error}")
+```
+
+See [Error Handling](../reference/errors.md) for the full list.
+
 Then move to feature pages:
 
-- Stars: [Purchase](client/stars/purchase.md), [Giveaway](client/stars/giveaway.md)
-- Premium: [Purchase](client/premium/purchase.md), [Giveaway](client/premium/giveaway.md)
-- Marketplace: [Overview](client/marketplace/overview.md), Ads: [Overview](client/ads/overview.md)
-- Numbers: [Anonymous Numbers](client/anonymous-numbers/overview.md)
-- Utility operations: [Raw API Calls](client/raw-call.md)
+- Stars: [Purchase](../client/stars/purchase.md), [Giveaway](../client/stars/giveaway.md)
+- Premium: [Purchase](../client/premium/purchase.md), [Giveaway](../client/premium/giveaway.md)
+- Marketplace: [Overview](../client/marketplace/overview.md)
+- Your account: [Assets and purchase history](../client/assets/overview.md), [Wallet](../client/wallet.md)
+- Numbers: [Anonymous Numbers](../client/anonymous-numbers/overview.md)
+- Utility operations: [Raw API Calls](../client/raw-call.md)

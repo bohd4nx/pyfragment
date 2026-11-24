@@ -16,6 +16,12 @@ Tell failures apart by exception class and attributes, never by message text.
       - `UserNotFoundError`
       - `ChannelNotFoundError`
       - `AlreadySubscribedError`
+    - `AmountError` — an amount Fragment refuses: `minimum` and/or `maximum` when its message names them
+      - `BelowMinimumError` — under the minimum (sometimes per recipient, e.g. 35,000 Stars)
+      - `AboveMaximumError` — over the maximum (Stars, winners or subscriptions)
+    - `InvalidPackageError` — not one of Fragment's fixed packages
+    - `InvoiceExpiredError` — the invoice expired before its transaction was requested (retryable)
+    - `WalletAlreadyLinkedError` — `link_wallet()` on a wallet that is already linked
     - `VerificationError` — KYC required
     - `ParseError`
     - `AnonymousNumberError`
@@ -52,10 +58,11 @@ except FragmentError as error:
 
 ## Method-to-error mapping
 
-- Stars purchase: `ConfigurationError`, `UserNotFoundError`, `VerificationError`
+- Stars purchase: `ConfigurationError`, `UserNotFoundError`, `BelowMinimumError`, `AboveMaximumError`, `InvoiceExpiredError`, `VerificationError`
 - Premium purchase: the same plus `AlreadySubscribedError` (raised as soon as Fragment reports it at recipient lookup)
-- Stars/Premium giveaway: `ConfigurationError`, `ChannelNotFoundError`, `VerificationError`
-- Ads operations: `ConfigurationError`, `UserNotFoundError`, `VerificationError`
+- Stars giveaway: `ConfigurationError`, `ChannelNotFoundError`, `InvalidPackageError`, `AboveMaximumError`, `InvoiceExpiredError`, `VerificationError`
+- Premium giveaway: `ConfigurationError`, `ChannelNotFoundError`, `AboveMaximumError`, `InvoiceExpiredError`, `VerificationError`
+- `link_wallet()`: `WalletAlreadyLinkedError`
 - Any call to Fragment: `SessionExpiredError`, `HTTPStatusError`, `NetworkError`
 - Wallet and transfer lookups: `ProviderError`
 

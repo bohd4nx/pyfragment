@@ -14,8 +14,10 @@ Actions:
 - ensure all `stel_*` keys are present.
 - verify constructor payload in [Library and Configuration](../getting-started/configuration.md).
 
-If Fragment returned a specific reason (e.g. `"Amount is invalid"`), the exception is a `FragmentAPIError` whose message
-is that reason — a request validation error, not a session problem, so re-logging in won't help. `HTTPStatusError` with
+If Fragment returned a specific reason, the exception is a `FragmentAPIError` whose message is that reason — a request
+validation error, not a session problem, so re-logging in won't help. The common reasons have their own subclasses:
+`BelowMinimumError` / `AboveMaximumError` (an amount or count outside what Fragment sells, with `minimum` / `maximum`),
+`InvalidPackageError`, `InvoiceExpiredError` and `WalletAlreadyLinkedError`; see [Error Handling](../reference/errors.md). `HTTPStatusError` with
 a 5xx `status` means Fragment is temporarily unavailable (retry it yourself in a moment; the library only repeats HTTP 429).
 
 ## Wrong or empty wallet
@@ -43,7 +45,7 @@ purchase running at the same time. See [Result Models](../reference/models.md#co
 
 ## A purchase failed and left an open invoice
 
-If a purchase/giveaway/topup fails *after* Fragment already opened an invoice (for example KYC is required or the
+If a purchase/giveaway fails *after* Fragment already opened an invoice (for example KYC is required or the
 wallet fails to sign), the invoice stays open until it expires on its own; Fragment offers no way to cancel a GRAM or
 USDT invoice (`cancelInvoice` answers "Bad request" for it). Nothing is charged for an invoice that was never paid.
 See [Payment Safety](../client/transfers.md) for how the library handles transfer errors.
