@@ -10,7 +10,7 @@ await client.get_my_numbers()   -> MyNumbersResult
 await client.get_my_gifts()     -> MyGiftsResult
 ```
 
-All three fetch the corresponding `/my/*` Fragment page and parse the auction rows using the same parser as the marketplace search.
+All three read your assets from Fragment's `/my/assets` list (`getAssetsList`), following its pages until the end, and parse the rows with the same parser as the marketplace search.
 
 ## Purchase history
 
