@@ -10,7 +10,7 @@ await client.search_gifts(
     collection: str | None = None,
     sort: AuctionSort | str | None = None,
     filter: AuctionFilter | str | None = None,
-    view: str | None = None,
+    view: GiftView | str | None = None,
     attr: dict[str, list[str]] | None = None,
     offset: int | None = None,
 ) -> GiftsResult
@@ -22,7 +22,7 @@ await client.search_gifts(
 - `collection`: collection slug, the last part of its Fragment URL (`bowtie` for `fragment.com/gifts/bowtie`). Unknown slugs are silently ignored by Fragment and return every collection
 - `sort`: optional `AuctionSort` (or its string value); unknown values raise `ConfigurationError`
 - `filter`: optional `AuctionFilter` (or its string value); unknown values raise `ConfigurationError`
-- `view`: optional view name passed to Fragment as-is
+- `view`: optional `GiftView` (or its string value): `grid` (cards, the default) or `list` (table rows). Both give the same items; unknown values raise `ConfigurationError`, Fragment itself would silently show the grid
 - `attr`: optional trait filters: key is a `GiftAttribute` (`Model`, `Backdrop` or `Symbol`, any casing), value is a list of allowed values. Unknown trait names raise `ConfigurationError`
 - `offset`: page offset for next page
 

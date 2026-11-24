@@ -56,9 +56,9 @@ Every Fragment `/api` method the library calls (`ApiMethod.SEARCH_STARS_RECIPIEN
 
 ## ApiError
 
-Error texts Fragment returns in the `error` field of an HTTP 200 response (`BAD_REQUEST`, `INVALID_METHOD`, `ACCESS_DENIED`, `NOT_A_USER`, `NO_USERS_FOUND`, `NO_CHANNELS_FOUND`, `ALREADY_SUBSCRIBED`). Fragment reports failures in the body, not in the HTTP status.
+Error texts Fragment returns in the `error` field of an HTTP 200 response (`BAD_REQUEST`, `INVALID_METHOD`, `ACCESS_DENIED`, `NOT_A_USER`, `NO_USERS_FOUND`, `NO_CHANNELS_FOUND`, `ALREADY_SUBSCRIBED`, `NOT_A_CHANNEL`, `SERVER_ERROR`, `BELOW_MINIMUM`, `ABOVE_MAXIMUM_BUY`, `ABOVE_MAXIMUM_CHOOSE`, `AMOUNT_RANGE`, `INVALID_PACKAGE`, `INVOICE_EXPIRED`, `WALLET_ALREADY_LINKED`). Fragment reports failures in the body, not in the HTTP status.
 
-## AuctionSort / AuctionFilter / MarketplaceType / GiftAttribute
+## AuctionSort / AuctionFilter / MarketplaceType / GiftAttribute / GiftView
 
 ```python
 from pyfragment import AuctionFilter, AuctionSort
@@ -70,6 +70,7 @@ await client.search_usernames("ton", sort=AuctionSort.PRICE_ASC, filter=AuctionF
 - `AuctionFilter`: `AVAILABLE` (`""`, default), `AUCTION`, `SALE`, `SOLD`
 - `MarketplaceType`: `USERNAMES`, `NUMBERS`, `GIFTS`
 - `GiftAttribute`: `MODEL`, `BACKDROP`, `SYMBOL` — the trait names accepted by `search_gifts(attr=...)`
+- `GiftView`: `GRID` (default, cards), `LIST` (table rows) — the layouts accepted by `search_gifts(view=...)`
 
 ## StateMode
 
