@@ -11,7 +11,7 @@ Actions:
 
 - re-login on fragment.com,
 - refresh cookies,
-- ensure all `stel_*` keys are present.
+- ensure `stel_token` and `stel_ton_token` are present.
 - verify constructor payload in [Library and Configuration](../getting-started/configuration.md).
 
 If Fragment returned a specific reason, the exception is a `FragmentAPIError` whose message is that reason — a request

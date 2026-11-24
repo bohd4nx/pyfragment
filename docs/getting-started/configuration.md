@@ -56,10 +56,12 @@ app shows.** A wrong version or scheme derives a different (empty) wallet.
 
 ## Required cookies
 
-- `stel_ssid`
-- `stel_dt`
 - `stel_token`
 - `stel_ton_token`
+
+`stel_ssid` and `stel_dt` are optional: no call behaves differently without them, so pass them only if you have them.
+Without `stel_token` or `stel_ton_token` Fragment treats the session as logged out (and a request that lacks `stel_token`
+also ends the session on Fragment's side, so don't test by removing it from a session you still need).
 
 ## Minimal initialization pattern
 
@@ -70,8 +72,6 @@ async with FragmentClient(
     seed="word1 word2 ... word24",
     api_key="YOUR_API_KEY",
     cookies={
-        "stel_ssid": "...",
-        "stel_dt": "...",
         "stel_token": "...",
         "stel_ton_token": "...",
     },

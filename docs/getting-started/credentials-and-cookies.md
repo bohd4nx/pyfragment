@@ -19,15 +19,15 @@ multichain wallet, or the phrase of your Telegram Wallet. See
 
 You must be logged in to Fragment.
 
-Export the four required Fragment cookies from your browser (developer tools → Application → Cookies →
-`fragment.com`) and pass them as a dict or a JSON string.
+Export the Fragment cookies from your browser (developer tools → Application → Cookies → `fragment.com`) and pass them
+as a dict or a JSON string. Both Telegram and your TON wallet must be connected on fragment.com when you copy them.
 
 Required keys:
 
-- `stel_ssid`
-- `stel_dt`
 - `stel_token`
 - `stel_ton_token`
+
+Optional keys (nothing changes without them): `stel_ssid`, `stel_dt`.
 
 ## Common auth failures
 

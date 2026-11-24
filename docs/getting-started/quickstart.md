@@ -14,8 +14,6 @@ async def main() -> None:
         seed="word1 word2 ... word24",
         api_key="YOUR_API_KEY",  # tonconsole.com (tonapi, default) or t.me/toncenter
         cookies={
-            "stel_ssid": "...",
-            "stel_dt": "...",
             "stel_token": "...",
             "stel_ton_token": "...",
         },
