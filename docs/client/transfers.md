@@ -18,7 +18,7 @@ A node rejects a message whose seqno is ahead of the chain, so a wallet can land
 client = FragmentClient(..., wallet_version="V5R1", max_batch=50)
 ```
 
-- Any purchase queues this way — Stars, Premium, giveaways, GRAM top-up, Ads recharge, in GRAM or USDT — and different kinds can share one message.
+- Any purchase queues this way — Stars, Premium, giveaways, in GRAM or USDT — and different kinds can share one message.
 - The wallet caps the group: W5 and Telegram Wallet 255, V4R2 4, HighloadV2 254, HighloadV3R1 64516.
 - Payments queue per wallet within a process, so share one client (or a few) per process to let them group. Clients that share a wallet share its queue, and a group follows its first payment's client: give them the same `max_batch` and `transfer_coordinator`.
 - Payments of one group share `msg_hash` and `boc`; each still gets its own `TransferIntent` and its own `on_transfer_prepared` call.
