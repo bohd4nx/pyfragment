@@ -10,9 +10,8 @@ Main async methods on `FragmentClient`:
 - `purchase_premium(...)`
 - `giveaway_stars(...)`
 - `giveaway_premium(...)`
-- `topup_gram(...)`
-- `recharge_ads(...)`
 - `get_wallet()`
+- `get_stars_history(...)`, `get_premium_history(...)`
 - `get_stars_price(...)`, `get_stars_packages()`, `get_premium_packages()`
 - `check_stars_recipient(...)`, `check_premium_recipient(...)`
 - `link_wallet()`, `disconnect_wallet()`
@@ -32,7 +31,8 @@ All methods are async and should be used inside `async with FragmentClient(...) 
 
 - Stars: [Purchase](stars/purchase.md), [Giveaway](stars/giveaway.md)
 - Premium: [Purchase](premium/purchase.md), [Giveaway](premium/giveaway.md)
-- Marketplace: [Overview](marketplace/overview.md), Ads: [Overview](ads/overview.md)
+- Marketplace: [Overview](marketplace/overview.md)
+- Your account: [Assets and purchase history](assets/overview.md)
 - Numbers: [Anonymous Numbers](anonymous-numbers/overview.md)
 - Payments: [Payment Safety](transfers.md)
 - Utility operations: [Raw API Calls](raw-call.md), [Wallet](wallet.md)

@@ -6,8 +6,6 @@ Exported result models (the purchase results share the `PaymentResult` base: `tr
 
 - `StarsResult(transaction_id, username, amount, confirmed, comment, boc)`
 - `PremiumResult(transaction_id, username, amount, confirmed, comment, boc)`
-- `AdsTopupResult(transaction_id, username, amount, confirmed, comment, boc)`
-- `AdsRechargeResult(transaction_id, amount, confirmed, comment, boc)`
 - `StarsGiveawayResult(transaction_id, channel, winners, amount, confirmed, comment, boc)`
 - `PremiumGiveawayResult(transaction_id, channel, winners, amount, confirmed, comment, boc)`
 - `WalletInfo(address, state, gram_balance, usdt_balance)` — exact `Decimal` balances; `usdt_balance` is `None` if the USDT lookup failed (the balance is unknown, not zero)
@@ -18,6 +16,7 @@ Exported result models (the purchase results share the `PaymentResult` base: `tr
 - `TerminateSessionsResult(number, message)`
 - `UsernamesResult(items, next_offset_id)`, `NumbersResult(items, next_offset_id)`, `GiftsResult(items, next_offset)` — `items` is a list of `AuctionItem` (`slug`, `name`, `status`, `price`, `date`)
 - `MyUsernamesResult(items)`, `MyNumbersResult(items)`, `MyGiftsResult(items)` — owned assets; same `AuctionItem` list format
+- `StarsHistoryEntry(username, name, stars, gram, date)` / `PremiumHistoryEntry(username, name, months, gram, date)` — one past purchase; `username` is `None` for a recipient Fragment shows by name only
 - `StarsPackage(stars, gram, usd)` — one predefined Stars purchase option with live GRAM and USD prices
 - `PremiumPackage(months, gram, usd)` — one Telegram Premium subscription option with live GRAM and USD prices
 
@@ -29,8 +28,8 @@ Most high-level methods return one of these dataclasses.
 - `purchase_premium()`: `PremiumResult`
 - `giveaway_stars()`: `StarsGiveawayResult`
 - `giveaway_premium()`: `PremiumGiveawayResult`
-- `topup_gram()`: `AdsTopupResult`
-- `recharge_ads()`: `AdsRechargeResult`
+- `get_stars_history()`: `list[StarsHistoryEntry]`
+- `get_premium_history()`: `list[PremiumHistoryEntry]`
 - `get_wallet()`: `WalletInfo`
 - `check_stars_recipient()`, `check_premium_recipient()`: `Recipient`
 - `get_login_code()`: `LoginCodeResult`
@@ -53,7 +52,7 @@ Most high-level methods return one of these dataclasses.
 
 ## `confirmed`
 
-`StarsResult`, `PremiumResult`, `AdsTopupResult`, `AdsRechargeResult`, `StarsGiveawayResult`, and `PremiumGiveawayResult` all carry a `confirmed: bool` field. A result is returned once its GRAM (ex TON)/USDT transfer was signed and broadcast. `confirmed` reflects a separate, best-effort step: after paying, the client reports the transaction to Fragment and waits (up to `confirm_timeout`, 60s by default) for Fragment's own backend to acknowledge it. If that wait times out or the report call fails, `confirmed` is `False` — usually although the payment went through, but an underfunded wallet looks the same, because its transfer fails on-chain; the method does not raise in either case. Treat `confirmed` as a UI/observability signal, not as the source of truth for whether the purchase happened: Fragment reports per session, so with purchases in flight together it can reflect another one's payment (see [Payment Safety](../client/transfers.md#confirmed)).
+`StarsResult`, `PremiumResult`, `StarsGiveawayResult`, and `PremiumGiveawayResult` all carry a `confirmed: bool` field. A result is returned once its GRAM (ex TON)/USDT transfer was signed and broadcast. `confirmed` reflects a separate, best-effort step: after paying, the client reports the transaction to Fragment and waits (up to `confirm_timeout`, 60s by default) for Fragment's own backend to acknowledge it. If that wait times out or the report call fails, `confirmed` is `False` — usually although the payment went through, but an underfunded wallet looks the same, because its transfer fails on-chain; the method does not raise in either case. Treat `confirmed` as a UI/observability signal, not as the source of truth for whether the purchase happened: Fragment reports per session, so with purchases in flight together it can reflect another one's payment (see [Payment Safety](../client/transfers.md#confirmed)).
 
 **Never retry a purchase just because `confirmed` is `False`** — that could pay twice. Look the transfer up on-chain by `transaction_id` first. See [Payment Safety](../client/transfers.md).
 

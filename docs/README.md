@@ -30,7 +30,8 @@ If you are integrating Fragment into a bot or backend, this docs set is meant to
 
 - Stars: [Purchase](client/stars/purchase.md), [Giveaway](client/stars/giveaway.md)
 - Premium: [Purchase](client/premium/purchase.md), [Giveaway](client/premium/giveaway.md)
-- Marketplace: [Overview](client/marketplace/overview.md), Ads: [Overview](client/ads/overview.md)
+- Marketplace: [Overview](client/marketplace/overview.md)
+- Your account: [Assets and purchase history](client/assets/overview.md), [Wallet](client/wallet.md)
 - Numbers: [Anonymous Numbers](client/anonymous-numbers/overview.md)
 - Utility operations: [Raw API Calls](client/raw-call.md)
 

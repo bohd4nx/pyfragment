@@ -12,6 +12,15 @@ await client.get_my_gifts()     -> MyGiftsResult
 
 All three fetch the corresponding `/my/*` Fragment page and parse the auction rows using the same parser as the marketplace search.
 
+## Purchase history
+
+```python
+await client.get_stars_history(newest_first=True)   -> list[StarsHistoryEntry]
+await client.get_premium_history(newest_first=True) -> list[PremiumHistoryEntry]
+```
+
+Read `/stars/history` and `/premium/history`. Each entry has `username` (`None` when Fragment shows the recipient by `name` only, e.g. a deleted account), `name`, `stars` or `months`, `gram` (`Decimal`) and `date` (`datetime`). Fragment lists at most 1000 entries per order: call with both orders to reach further back.
+
 ## Return types
 
 Each result wraps a `list[AuctionItem]`:
