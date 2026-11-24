@@ -16,11 +16,11 @@ await client.giveaway_stars(
 ## Parameters
 
 - `channel`: accepts `@channel`, `channel`, or `https://t.me/channel`
-- `winners`: integer from `1` to `5`
-- `amount`: integer from `500` to `1_000_000` (per winner)
+- `winners`: integer from `1` to `amount // 100` (up to `10_000`)
+- `amount`: one of Fragment's packages, from `500` to `1_000_000` (500, 1000, 1500, 2500, 5000, 10000, 25000, 35000, 50000, 100000, 150000, 500000, 1000000)
 - `payment_method`: `PaymentMethod.GRAM` (default) or `PaymentMethod.USDT_GRAM` — any other value raises `ConfigurationError`
 
-**Each winner receives the full `amount` value.**
+**The package is split between the winners**: `amount=1000` with `winners=10` gives 100 Stars each, and every winner gets at least 100.
 
 ## Return
 
@@ -30,8 +30,11 @@ await client.giveaway_stars(
 
 ## Typical errors
 
-- `ConfigurationError`
-- `ChannelNotFoundError`
+- `ConfigurationError`: bad argument, or more winners than the package allows
+- `ChannelNotFoundError`: unknown name, or a user or bot instead of a channel
+- `InvalidPackageError`: `amount` is not one of Fragment's packages
+- `AboveMaximumError`: Fragment allows fewer winners for this package (`maximum`)
+- `InvoiceExpiredError`: the invoice expired before it was paid (retryable)
 - `VerificationError`
 
 ## Example
