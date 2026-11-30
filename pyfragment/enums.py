@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from enum import StrEnum
+from enum import IntEnum, StrEnum
+
+from ton_core import MnemonicType
 
 
 class PaymentMethod(StrEnum):
@@ -16,13 +18,6 @@ class WalletVersion(StrEnum):
     HighloadV2 = "HighloadV2"
     HighloadV3R1 = "HighloadV3R1"
     TG = "TG"  # Telegram Wallet (self-custodial): a 12-word phrase, or 24 words after a key rotation
-
-
-class MnemonicType(StrEnum):
-    """How a seed phrase derives the wallet key."""
-
-    TON = "ton"  # TON's own scheme: Tonkeeper, MyTonWallet, Tonhub and other TON-only wallets
-    MULTICHAIN = "multichain"  # BIP-39 phrase, key at m/44'/607'/0': Telegram Wallet and multichain wallets
 
 
 class ApiProvider(StrEnum):
@@ -65,19 +60,14 @@ class ApiMethod(StrEnum):
     INIT_GIVEAWAY_PREMIUM_REQUEST = "initGiveawayPremiumRequest"
     GET_GIVEAWAY_PREMIUM_LINK = "getGiveawayPremiumLink"
 
-    # GRAM (ex TON) topup for a Telegram user
-    UPDATE_ADS_TOPUP_STATE = "updateAdsTopupState"
-    SEARCH_ADS_TOPUP_RECIPIENT = "searchAdsTopupRecipient"
-    INIT_ADS_TOPUP_REQUEST = "initAdsTopupRequest"
-    GET_ADS_TOPUP_LINK = "getAdsTopupLink"
-
-    # Ads account recharge
-    UPDATE_ADS_STATE = "updateAdsState"
-    INIT_ADS_RECHARGE_REQUEST = "initAdsRechargeRequest"
-    GET_ADS_RECHARGE_LINK = "getAdsRechargeLink"
+    # Account
+    LOG_OUT = "logOut"
+    LINK_WALLET = "linkWallet"
+    TON_LOG_OUT = "tonLogOut"
 
     # Marketplace
     SEARCH_AUCTIONS = "searchAuctions"
+    GET_ASSETS_LIST = "getAssetsList"
 
     # Anonymous numbers
     UPDATE_LOGIN_CODES = "updateLoginCodes"
@@ -99,6 +89,15 @@ class ApiError(StrEnum):
     NO_USERS_FOUND = "No Telegram users found"
     NO_CHANNELS_FOUND = "No Telegram channels found"
     ALREADY_SUBSCRIBED = "already subscribed to telegram premium"
+    NOT_A_CHANNEL = "assigned to a channel"  # "Please enter a username assigned to a channel."
+    SERVER_ERROR = "server error"  # an intermittent HTTP 200 answer, any call may get it
+    BELOW_MINIMUM = "you can buy a minimum of"  # "You can buy a minimum of 35,000 stars"
+    ABOVE_MAXIMUM_BUY = "you can buy up to"  # "You can buy up to 10,000,000 stars"
+    ABOVE_MAXIMUM_CHOOSE = "you can choose up to"  # "You can choose up to 5 winners for the selected package"
+    AMOUNT_RANGE = "enter amount from"  # "Enter amount from 50 to 10000000"
+    INVALID_PACKAGE = "select one of the star packages"  # "Please select one of the star packages."
+    INVOICE_EXPIRED = "session expired"  # get*Link for an invoice Fragment no longer knows
+    WALLET_ALREADY_LINKED = "already linked"  # "This wallet is already linked to an account."
 
 
 class StateMode(StrEnum):
@@ -115,6 +114,14 @@ class MarketplaceType(StrEnum):
     USERNAMES = "usernames"
     NUMBERS = "numbers"
     GIFTS = "gifts"
+
+
+class AssetType(IntEnum):
+    """``type`` of a ``getAssetsList`` request: what the account's assets page lists."""
+
+    USERNAMES = 1
+    NUMBERS = 3
+    GIFTS = 5
 
 
 class AuctionSort(StrEnum):
@@ -136,9 +143,34 @@ class AuctionFilter(StrEnum):
     SOLD = "sold"
 
 
+class GiftView(StrEnum):
+    """Layout of a gifts listing. Fragment silently ignores unknown values and shows the grid."""
+
+    GRID = "grid"  # the default: cards
+    LIST = "list"  # table rows
+
+
 class GiftAttribute(StrEnum):
     """Traits a collection of gifts can be filtered by. Fragment silently ignores unknown (or differently cased) names."""
 
     MODEL = "Model"
     BACKDROP = "Backdrop"
     SYMBOL = "Symbol"
+
+
+# MnemonicType is tonutils' own enum, re-exported here next to the others.
+__all__ = [
+    "ApiError",
+    "ApiMethod",
+    "ApiProvider",
+    "AssetType",
+    "AuctionFilter",
+    "AuctionSort",
+    "GiftAttribute",
+    "GiftView",
+    "MarketplaceType",
+    "MnemonicType",
+    "PaymentMethod",
+    "StateMode",
+    "WalletVersion",
+]

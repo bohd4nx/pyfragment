@@ -3,22 +3,23 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Mapping, Sequence
-from decimal import Decimal, InvalidOperation
-from typing import Any
+from enum import Enum
+from typing import Any, TypeVar
 
-from ton_core import MnemonicType as TonMnemonicType
-
-from pyfragment.constants import (
-    GRAM_DECIMALS,
-    REQUIRED_COOKIE_KEYS,
-)
+from pyfragment.constants.fragment import REQUIRED_COOKIE_KEYS
+from pyfragment.constants.limits import PREMIUM_MONTHS_VALID, STARS_GIVEAWAY_MIN_PER_WINNER, Range
 from pyfragment.domains.wallet.wallet import WALLET_CLASSES
-from pyfragment.enums import ApiProvider, AuctionFilter, AuctionSort, GiftAttribute, MnemonicType, PaymentMethod, WalletVersion
+from pyfragment.enums import (
+    GiftAttribute,
+    MnemonicType,
+    PaymentMethod,
+    WalletVersion,
+)
 from pyfragment.exceptions import ConfigurationError, CookieError
-from pyfragment.utils.money import to_units
 
 
 def parse_cookies(cookies: dict[str, Any] | str) -> dict[str, Any]:
+    """The cookies as a dict (they may be given as a JSON string), checked for the keys Fragment needs."""
     if isinstance(cookies, str):
         try:
             cookies = json.loads(cookies)
@@ -26,100 +27,64 @@ def parse_cookies(cookies: dict[str, Any] | str) -> dict[str, Any]:
             raise CookieError(CookieError.READ_FAILED.format(exc=exc)) from exc
     if not isinstance(cookies, dict):
         raise CookieError(CookieError.READ_FAILED.format(exc=type(cookies).__name__))
-    return cookies
-
-
-def validate_cookie_keys(cookies: dict[str, Any]) -> None:
     missing = [k for k in REQUIRED_COOKIE_KEYS if not str(cookies.get(k, "")).strip()]
     if missing:
         raise CookieError(CookieError.MISSING_KEYS.format(keys=", ".join(missing)))
+    return cookies
 
 
-def normalize_provider(api_provider: str) -> ApiProvider:
+# Ties the returned member to the enum passed in, so a caller gets ``ApiProvider`` back, not a bare ``Enum``.
+E = TypeVar("E", bound=Enum)
+
+
+def parse_enum(enum: type[E], raw: str, error: str) -> E:
+    """The member of ``enum`` whose value is ``raw``, ignoring case and surrounding spaces."""
+    members = {str(member.value).lower(): member for member in enum}
     try:
-        return ApiProvider(api_provider.strip().lower())
-    except ValueError:
-        raise ConfigurationError(
-            ConfigurationError.UNSUPPORTED_PROVIDER.format(
-                provider=api_provider,
-                supported=", ".join(sorted(p.value for p in ApiProvider)),
-            )
-        ) from None
-
-
-def normalize_wallet_version(wallet_version: str) -> WalletVersion:
-    version = wallet_version.strip()
-    for member in WalletVersion:
-        if member.value.lower() == version.lower():
-            return member
-    raise ConfigurationError(
-        ConfigurationError.UNSUPPORTED_VERSION.format(
-            version=version,
-            supported=", ".join(sorted(m.value for m in WalletVersion)),
-        )
-    )
-
-
-def normalize_sort(sort: str | None) -> AuctionSort | None:
-    if sort is None:
-        return None
-    try:
-        return AuctionSort(sort.strip().lower())
-    except ValueError:
-        raise ConfigurationError(
-            ConfigurationError.INVALID_SORT.format(sort=sort, supported=", ".join(m.value for m in AuctionSort))
-        ) from None
-
-
-def normalize_filter(filter: str | None) -> AuctionFilter | None:
-    if filter is None:
-        return None
-    try:
-        return AuctionFilter(filter.strip().lower())
-    except ValueError:
-        raise ConfigurationError(
-            ConfigurationError.INVALID_FILTER.format(filter=filter, supported=", ".join(repr(m.value) for m in AuctionFilter))
-        ) from None
-
-
-def normalize_gift_attributes(attr: Mapping[str, Sequence[str]] | None) -> dict[GiftAttribute, list[str]]:
-    normalized: dict[GiftAttribute, list[str]] = {}
-    for name, values in (attr or {}).items():
-        try:
-            trait = GiftAttribute(name.strip().title())
-        except ValueError:
-            raise ConfigurationError(
-                ConfigurationError.INVALID_GIFT_ATTRIBUTE.format(
-                    attribute=name, supported=", ".join(m.value for m in GiftAttribute)
-                )
-            ) from None
-        normalized[trait] = list(values)
-    return normalized
-
-
-def is_int_in_range(value: object, low: int, high: int) -> bool:
-    # bool is a subclass of int, but `True` is never a meaningful amount or count.
-    return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
-
-
-def validate_credentials(seed: str, api_key: str) -> None:
-    missing = [name for name, val in (("seed", seed), ("api_key", api_key)) if not val or not str(val).strip()]
-    if missing:
-        raise ConfigurationError(ConfigurationError.MISSING_VARS.format(keys=", ".join(missing)))
+        return members[raw.strip().lower()]
+    except KeyError:
+        supported = ", ".join(sorted(str(member.value) for member in enum))
+        raise ConfigurationError(error.format(value=raw, supported=supported)) from None
 
 
 def normalize_mnemonic_type(mnemonic_type: str | None, wallet_version: WalletVersion) -> MnemonicType:
     """The phrase scheme to derive the key with: TON by default, multichain for a Telegram Wallet."""
     if mnemonic_type is None:
         return MnemonicType.MULTICHAIN if wallet_version == WalletVersion.TG else MnemonicType.TON
-    try:
-        return MnemonicType(mnemonic_type.strip().lower())
-    except ValueError:
+    return parse_enum(MnemonicType, mnemonic_type, ConfigurationError.UNSUPPORTED_MNEMONIC_TYPE)
+
+
+def normalize_gift_attributes(attr: Mapping[str, Sequence[str]] | None) -> dict[GiftAttribute, list[str]]:
+    return {
+        parse_enum(GiftAttribute, name, ConfigurationError.INVALID_GIFT_ATTRIBUTE): list(values)
+        for name, values in (attr or {}).items()
+    }
+
+
+def check_limit(bounds: Range, value: object) -> None:
+    # bool is a subclass of int, but `True` is never a meaningful amount or count.
+    if not isinstance(value, int) or isinstance(value, bool) or not bounds.min <= value <= bounds.max:
+        raise ConfigurationError(ConfigurationError.OUT_OF_RANGE.format(label=bounds.label, min=bounds.min, max=bounds.max))
+
+
+def check_stars_winners(winners: int, amount: int) -> None:
+    """A Stars giveaway package is split between its winners, each getting at least a fixed share."""
+    most = amount // STARS_GIVEAWAY_MIN_PER_WINNER
+    if winners > most:
         raise ConfigurationError(
-            ConfigurationError.UNSUPPORTED_MNEMONIC_TYPE.format(
-                mnemonic_type=mnemonic_type, supported=", ".join(m.value for m in MnemonicType)
-            )
-        ) from None
+            ConfigurationError.TOO_MANY_WINNERS.format(amount=amount, max=most, per_winner=STARS_GIVEAWAY_MIN_PER_WINNER)
+        )
+
+
+def check_months(months: object) -> None:
+    if not isinstance(months, int) or isinstance(months, bool) or months not in PREMIUM_MONTHS_VALID:
+        raise ConfigurationError(ConfigurationError.INVALID_MONTHS)
+
+
+def validate_credentials(seed: str, api_key: str) -> None:
+    missing = [name for name, val in (("seed", seed), ("api_key", api_key)) if not val or not str(val).strip()]
+    if missing:
+        raise ConfigurationError(ConfigurationError.MISSING_VARS.format(keys=", ".join(missing)))
 
 
 def validate_seed(seed: str, wallet_version: WalletVersion, mnemonic_type: MnemonicType) -> None:
@@ -129,28 +94,9 @@ def validate_seed(seed: str, wallet_version: WalletVersion, mnemonic_type: Mnemo
     or the wrong scheme silently gives a different wallet, which would only show up as an empty balance.
     """
     try:
-        WALLET_CLASSES[wallet_version].validate_mnemonic(seed, TonMnemonicType(mnemonic_type.value))
+        WALLET_CLASSES[wallet_version].validate_mnemonic(seed, mnemonic_type)
     except ValueError as exc:
         raise ConfigurationError(ConfigurationError.INVALID_SEED.format(exc=exc)) from None
-
-
-def normalize_seed(seed: str) -> str:
-    """Lower-case the phrase and collapse whitespace: tonutils derives a different wallet from ``Word`` than from ``word``."""
-    return " ".join(seed.lower().split())
-
-
-def normalize_gas_reserve(gas_reserve: Decimal | float | str) -> int:
-    """The gas reserve in nanograms. Floats are read through ``str``, so ``0.1`` means exactly 0.1 GRAM (ex TON)."""
-    invalid = ConfigurationError(ConfigurationError.INVALID_GAS_RESERVE.format(value=gas_reserve))
-    if isinstance(gas_reserve, bool):
-        raise invalid
-    try:
-        amount = Decimal(str(gas_reserve))
-    except InvalidOperation:
-        raise invalid from None
-    if not amount.is_finite() or amount < 0:
-        raise invalid
-    return to_units(amount, GRAM_DECIMALS)
 
 
 def normalize_confirm_timeout(confirm_timeout: float) -> float:
@@ -160,10 +106,13 @@ def normalize_confirm_timeout(confirm_timeout: float) -> float:
     return float(confirm_timeout)
 
 
+def normalize_max_batch(max_batch: int) -> int:
+    if not isinstance(max_batch, int) or isinstance(max_batch, bool) or max_batch < 1:
+        raise ConfigurationError(ConfigurationError.INVALID_MAX_BATCH.format(value=max_batch))
+    return max_batch
+
+
 def validate_payment_method(payment_method: PaymentMethod) -> None:
-    if payment_method not in {m.value for m in PaymentMethod}:
-        raise ConfigurationError(
-            ConfigurationError.INVALID_PAYMENT_METHOD.format(
-                method=payment_method, supported=", ".join(m.value for m in PaymentMethod)
-            )
-        )
+    if payment_method not in set(PaymentMethod):
+        supported = ", ".join(PaymentMethod)
+        raise ConfigurationError(ConfigurationError.INVALID_PAYMENT_METHOD.format(method=payment_method, supported=supported))

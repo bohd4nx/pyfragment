@@ -7,6 +7,68 @@ and this project uses [Calendar Versioning](https://calver.org/) (`YYYY.MINOR.MI
 
 ---
 
+## [2026.6.0] — 2026-11-30
+
+### Added
+
+- `max_batch`: payments of one wallet queue up and, with `max_batch` above `1`, go out in a single message (one seqno,
+  one fee). All kinds of purchases can share a message. Defaults to `1`.
+- `transfer_coordinator`: a lock and the pending seqno per wallet that several processes can share, e.g. through Redis.
+  `LocalTransferCoordinator` is the default.
+- `get_stars_history()` and `get_premium_history()` return your past purchases. Recipients Fragment shows only by name
+  (deleted or hidden accounts) have `username=None`. Fragment lists at most 1000 per order, so use both orders to go
+  further back.
+- Typed errors, so you don't have to read Fragment's messages: `BelowMinimumError` (the minimum can be per recipient,
+  e.g. 35,000 Stars), `AboveMaximumError`, `AmountError`, `InvalidPackageError`, `InvoiceExpiredError`,
+  `WalletAlreadyLinkedError` and `ServerError`. `InvoiceExpiredError` and `ServerError` are retryable, nothing was paid.
+  Giving a giveaway a user or bot instead of a channel is a `ChannelNotFoundError`.
+
+### Fixed
+
+- `get_login_code()` returned an empty result for an error answer instead of raising `AnonymousNumberError`.
+- A fractional Premium duration (`6.0`) passed the check and was sent as a float; durations must be whole numbers.
+- `get_my_usernames()`, `get_my_numbers()` and `get_my_gifts()` always came back empty: Fragment's account pages
+  `/my/usernames|numbers|gifts` no longer carry the listing, the assets page loads it through `getAssetsList`. They
+  page through that call now (`AssetType` is exported).
+- `search_gifts(view=...)`: the docs said it takes an attribute tab, but Fragment only knows `grid` and `list`, and
+  anything else silently gave the grid. It is now a `GiftView` (unknown values raise `ConfigurationError`), and the list
+  view, which came back empty, is parsed.
+- Stars giveaways took 1 to 5 winners. The package is shared by the winners, so Fragment allows up to `amount // 100`
+  (10 for 1000 Stars, 10 000 for 1 000 000), and the docs wrongly said every winner gets the whole `amount`. The check is
+  now per package.
+- A giveaway ignored Fragment's answer to its price call, and an error from `get*Link` reached the signer as an
+  "invalid payload". Both raise Fragment's error now.
+- Fragment HTML-escapes its error texts (`You&#39;re not an owner...`); they are unescaped for every call.
+- Stars and Premium no longer send `account` and `device` with `get*Link`, Fragment's frontend dropped them.
+- A session with no TON wallet (`need_ton`) raises `SessionExpiredError` naming `stel_ton_token` instead of a
+  missing request id.
+- Batches are formed after waiting for the previous block, so a burst no longer costs a block per group.
+- A failing `on_transfer_prepared` hook fails only its own payment, and if hooks outlast the signed message its
+  payments fail as retryable and nothing is sent.
+- Overlapping purchases from one wallet lost transfers, because a node rejects a seqno that is ahead of the chain.
+  A message now waits for the previous one to land.
+
+### Changed
+
+- A client needs the `stel_token` and `stel_ton_token` cookies. `stel_ssid` and `stel_dt` are optional: nothing
+  changes without them.
+- Purchases are serialized only while signing and sending, not while waiting for Fragment's confirmation.
+- Amount bounds are `Range` constants in `constants.limits`. `pyfragment.constants` is a package, and the default
+  `timeout`, `confirm_timeout` and `max_batch` are literals in `FragmentClient`, so `DEFAULT_TIMEOUT`,
+  `CONFIRM_STATE_TIMEOUT`, `DEFAULT_MAX_BATCH` and `USDT_CURRENCY` are gone.
+- `FragmentClient` lives in the `pyfragment.client` package (same import), `MnemonicType` is tonutils' own enum and
+  `client.seed` is the phrase as you gave it.
+
+### Removed
+
+- `recharge_ads()` and `topup_gram()`: fragment.com no longer offers them, `/ads/topup` redirects to `/ads`.
+- The grouped attributes `client.purchases`, `.giveaways`, `.ads`, `.anonymous_numbers`, `.marketplace`, `.wallet` and
+  `.assets`: call the methods on the client.
+- The balance pre-check (`InsufficientBalanceError`, `gas_reserve`). An underfunded transfer fails on-chain and shows up
+  as `confirmed=False`; check `get_wallet()` beforehand and look the transfer up by `transaction_id` before retrying.
+
+---
+
 ## [2026.5.0] — 2026-10-29
 
 ### Fixed
@@ -164,7 +226,7 @@ and this project uses [Calendar Versioning](https://calver.org/) (`YYYY.MINOR.MI
 ### Changed
 
 - **The seed phrase is validated when the client is created.** tonutils only rejects words outside the wordlist: a
-  phrase with a wrong checksum, a BIP39-style phrase or a password-protected one silently derives a *different*
+  phrase with a wrong checksum, a BIP39-style phrase or a password-protected one silently derives a _different_
   wallet, which showed up much later as an empty balance. `FragmentClient` now raises `ConfigurationError` for anything
   that isn't a valid TON phrase. The phrase is also normalized (lower-cased, whitespace collapsed): `Word` used to
   derive another wallet than `word`.
@@ -189,7 +251,7 @@ and this project uses [Calendar Versioning](https://calver.org/) (`YYYY.MINOR.MI
   The GRAM balance is still returned.
 - `FragmentClient.headers` is always a copy, so mutating one client's headers no longer leaks into `BASE_HEADERS`
   and other clients.
-- **Internal layout** (import paths of internals changed, see *Removed*):
+- **Internal layout** (import paths of internals changed, see _Removed_):
   - the HTTP layer is the `pyfragment.transport` package (`page`, `api`, `session`);
   - `pyfragment.domains.payments` is a package (`validation`, `state`, `confirmation`, `flow`);
   - `ads/tonup.py` is now `ads/topup.py`;
@@ -211,7 +273,7 @@ and this project uses [Calendar Versioning](https://calver.org/) (`YYYY.MINOR.MI
 ### Fixed
 
 - **`get_wallet()` and the pre-broadcast balance check reported an empty wallet when the blockchain provider failed.**
-  tonutils' `wallet.refresh()` answers *any* provider error (invalid API key, outage, timeout) with "nonexistent
+  tonutils' `wallet.refresh()` answers _any_ provider error (invalid API key, outage, timeout) with "nonexistent
   account, zero balance", so a bad key looked like an empty wallet ("0.0000 GRAM available"). The wallet state is now
   read with `client.get_info()`, and provider failures surface as `WalletError` with the provider's message.
 - **A zero USDT balance was not recognised on toncenter.** For an owner without a USDT jetton wallet tonapi answers
@@ -435,6 +497,7 @@ The TON blockchain has been rebranded to **GRAM (ex TON)**. All identifiers, mes
 ### Added
 
 - `get_cookies_from_browser(browser)` — extract Fragment session cookies directly from an installed browser (Chrome, Firefox, Edge, Brave, Arc, Opera, Safari, and more); no browser extension or manual copy-paste required
+
   ```python
   from pyfragment import get_cookies_from_browser
 
@@ -442,6 +505,7 @@ The TON blockchain has been rebranded to **GRAM (ex TON)**. All identifiers, mes
   client = FragmentClient(seed="...", api_key="...", cookies=result.cookies)
   print(result.expires)  # ISO 8601 expiry of stel_ssid, or None for session cookies
   ```
+
 - `CookieResult` — return type of `get_cookies_from_browser()`; exposes `.cookies` (`dict[str, str]`) and `.expires` (ISO 8601 string or `None`)
 
 ### Changed
@@ -539,6 +603,7 @@ The TON blockchain has been rebranded to **GRAM (ex TON)**. All identifiers, mes
 - `py.typed` marker — full PEP 561 typing support for type-checkers
 - `__repr__` on all result types for readable debug output
 
+[2026.6.0]: https://github.com/bohd4nx/pyfragment/compare/v2026.5.0...v2026.6.0
 [2026.5.0]: https://github.com/bohd4nx/pyfragment/compare/v2026.4.0...v2026.5.0
 [2026.4.0]: https://github.com/bohd4nx/pyfragment/releases/tag/v2026.4.0
 [2026.3.4]: https://github.com/bohd4nx/pyfragment/releases/tag/v2026.3.4

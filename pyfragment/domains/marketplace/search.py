@@ -3,38 +3,51 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from pyfragment.constants import FRAGMENT_BASE_URL, GIFTS_PAGE, NUMBERS_PAGE
+from pyfragment.constants.fragment import FRAGMENT_BASE_URL, GIFTS_PAGE, NUMBERS_PAGE
 from pyfragment.domains.base import operation
 from pyfragment.domains.marketplace.models import AuctionItem, GiftsResult, NumbersResult, UsernamesResult
 from pyfragment.domains.marketplace.parser import parse_auction_rows, parse_gift_items
-from pyfragment.enums import ApiMethod, AuctionFilter, AuctionSort, MarketplaceType
-from pyfragment.exceptions import FragmentAPIError
-from pyfragment.schemas import error_text
-from pyfragment.utils.validation import normalize_filter, normalize_gift_attributes, normalize_sort
+from pyfragment.enums import ApiMethod, AuctionFilter, AuctionSort, GiftView, MarketplaceType
+from pyfragment.exceptions import ConfigurationError
+from pyfragment.utils.errors import raise_for_error
+from pyfragment.utils.validation import normalize_gift_attributes, parse_enum
 
 if TYPE_CHECKING:
-    from pyfragment.client import FragmentClient
+    from pyfragment.client.base import BaseClient
 
 
 logger = logging.getLogger(__name__)
 
 
-def _listing_query(kind: MarketplaceType, query: str, sort: str | None, filter: str | None, **extra: Any) -> dict[str, Any]:
+@dataclass(frozen=True)
+class Listing:
+    """A marketplace section: its ``searchAuctions`` type and the page that section's API hash comes from."""
+
+    kind: MarketplaceType
+    page_url: str
+
+
+USERNAMES_LISTING = Listing(MarketplaceType.USERNAMES, FRAGMENT_BASE_URL)
+NUMBERS_LISTING = Listing(MarketplaceType.NUMBERS, NUMBERS_PAGE)
+GIFTS_LISTING = Listing(MarketplaceType.GIFTS, GIFTS_PAGE)
+
+
+def listing_query(kind: MarketplaceType, query: str, sort: str | None, filter: str | None, **extra: Any) -> dict[str, Any]:
     data: dict[str, Any] = {"type": kind, "query": query}
-    if (sort_order := normalize_sort(sort)) is not None:
-        data["sort"] = sort_order
-    if (listing_filter := normalize_filter(filter)) is not None:
-        data["filter"] = listing_filter
+    if sort is not None:
+        data["sort"] = parse_enum(AuctionSort, sort, ConfigurationError.INVALID_SORT)
+    if filter is not None:
+        data["filter"] = parse_enum(AuctionFilter, filter, ConfigurationError.INVALID_FILTER)
     data.update({key: value for key, value in extra.items() if value is not None})
     return data
 
 
-async def _fetch_listing(client: FragmentClient, page_url: str, data: dict[str, Any]) -> str:
+async def fetch_listing(client: BaseClient, page_url: str, data: dict[str, Any]) -> str:
     result = await client.call(ApiMethod.SEARCH_AUCTIONS, data, page_url=page_url)
-    if error := error_text(result):
-        raise FragmentAPIError(error)
+    raise_for_error(result)
 
     # Paginated (offset) responses come back as {"part": true, "body": ..., "foot": ...}
     # instead of a single "html" field - stitch them together before parsing.
@@ -44,64 +57,62 @@ async def _fetch_listing(client: FragmentClient, page_url: str, data: dict[str, 
     return str(html)
 
 
-async def _search_rows(
-    client: FragmentClient,
-    kind: MarketplaceType,
-    page_url: str,
+async def search_rows(
+    client: BaseClient,
+    listing: Listing,
     query: str,
     sort: str | None,
     filter: str | None,
     offset_id: str | None,
 ) -> tuple[list[AuctionItem], str | None]:
-    """Run a usernames/numbers search and parse its rows."""
-    data = _listing_query(kind, query, sort, filter, offset_id=offset_id)
+    data = listing_query(listing.kind, query, sort, filter, offset_id=offset_id)
     with operation(
-        logger, "search %s (query='%s', sort='%s', filter='%s', offset_id='%s')", kind, query, sort, filter, offset_id
+        logger, "search %s (query=%s, sort=%s, filter=%s, offset_id=%s)", listing.kind, query, sort, filter, offset_id
     ):
-        return parse_auction_rows(await _fetch_listing(client, page_url, data))
+        return parse_auction_rows(await fetch_listing(client, listing.page_url, data))
 
 
 async def search_usernames(
-    client: FragmentClient,
+    client: BaseClient,
     query: str = "",
     sort: AuctionSort | str | None = None,
     filter: AuctionFilter | str | None = None,
     offset_id: str | None = None,
 ) -> UsernamesResult:
-    items, next_offset_id = await _search_rows(
-        client, MarketplaceType.USERNAMES, FRAGMENT_BASE_URL, query, sort, filter, offset_id
-    )
+    items, next_offset_id = await search_rows(client, USERNAMES_LISTING, query, sort, filter, offset_id)
     return UsernamesResult(items=items, next_offset_id=next_offset_id)
 
 
 async def search_numbers(
-    client: FragmentClient,
+    client: BaseClient,
     query: str = "",
     sort: AuctionSort | str | None = None,
     filter: AuctionFilter | str | None = None,
     offset_id: str | None = None,
 ) -> NumbersResult:
-    items, next_offset_id = await _search_rows(client, MarketplaceType.NUMBERS, NUMBERS_PAGE, query, sort, filter, offset_id)
+    items, next_offset_id = await search_rows(client, NUMBERS_LISTING, query, sort, filter, offset_id)
     return NumbersResult(items=items, next_offset_id=next_offset_id)
 
 
 async def search_gifts(
-    client: FragmentClient,
+    client: BaseClient,
     query: str = "",
     collection: str | None = None,
     sort: AuctionSort | str | None = None,
     filter: AuctionFilter | str | None = None,
-    view: str | None = None,
+    view: GiftView | str | None = None,
     attr: Mapping[str, Sequence[str]] | None = None,
     offset: int | None = None,
 ) -> GiftsResult:
-    data = _listing_query(MarketplaceType.GIFTS, query, sort, filter, collection=collection, view=view, offset_id=offset)
+    if view is not None:
+        view = parse_enum(GiftView, view, ConfigurationError.INVALID_GIFT_VIEW)
+    data = listing_query(GIFTS_LISTING.kind, query, sort, filter, collection=collection, view=view, offset_id=offset)
     for trait, values in normalize_gift_attributes(attr).items():
         data[f"attr[{trait}]"] = json.dumps(values)
 
     with operation(
         logger,
-        "search gifts (query='%s', collection='%s', sort='%s', filter='%s', view='%s', offset='%s')",
+        "search gifts (query=%s, collection=%s, sort=%s, filter=%s, view=%s, offset=%s)",
         query,
         collection,
         sort,
@@ -109,6 +120,6 @@ async def search_gifts(
         view,
         offset,
     ):
-        html = await _fetch_listing(client, GIFTS_PAGE, data)
+        html = await fetch_listing(client, GIFTS_LISTING.page_url, data)
         items, next_offset = parse_gift_items(html)
         return GiftsResult(items=items, next_offset=next_offset)

@@ -4,29 +4,25 @@ import logging
 from dataclasses import asdict
 from typing import TYPE_CHECKING
 
-from pyfragment.constants import (
-    STARS_GIVEAWAY_MAX,
-    STARS_GIVEAWAY_MIN,
-    STARS_GIVEAWAY_PAGE,
-    STARS_WINNERS_MAX,
-    STARS_WINNERS_MIN,
-)
+from pyfragment.constants.fragment import STARS_GIVEAWAY_PAGE
+from pyfragment.constants.limits import STARS_GIVEAWAY, STARS_WINNERS
 from pyfragment.domains.base import operation
 from pyfragment.domains.giveaways.models import StarsGiveawayResult
-from pyfragment.domains.payments import PurchaseFlow, run_purchase, validate_payment_method
+from pyfragment.domains.payments import PurchaseFlow, run_purchase
 from pyfragment.domains.recipients import find_channel
 from pyfragment.enums import ApiMethod, PaymentMethod
-from pyfragment.exceptions import ConfigurationError
-from pyfragment.utils.validation import is_int_in_range
+from pyfragment.utils.validation import check_limit, check_stars_winners, validate_payment_method
 
 if TYPE_CHECKING:
-    from pyfragment.client import FragmentClient
+    from pyfragment.client.base import BaseClient
 
 
 logger = logging.getLogger(__name__)
 
 STARS_GIVEAWAY_FLOW = PurchaseFlow(
     page_url=STARS_GIVEAWAY_PAGE,
+    search_method=ApiMethod.SEARCH_STARS_GIVEAWAY_RECIPIENT,
+    prices_method=ApiMethod.UPDATE_STARS_GIVEAWAY_PRICES,
     state_method=ApiMethod.UPDATE_STARS_GIVEAWAY_STATE,
     init_method=ApiMethod.INIT_GIVEAWAY_STARS_REQUEST,
     link_method=ApiMethod.GET_GIVEAWAY_STARS_LINK,
@@ -35,35 +31,28 @@ STARS_GIVEAWAY_FLOW = PurchaseFlow(
 
 
 async def giveaway_stars(
-    client: FragmentClient,
+    client: BaseClient,
     channel: str,
     winners: int,
     amount: int,
     payment_method: PaymentMethod = PaymentMethod.GRAM,
 ) -> StarsGiveawayResult:
-    if not is_int_in_range(winners, STARS_WINNERS_MIN, STARS_WINNERS_MAX):
-        raise ConfigurationError(ConfigurationError.INVALID_WINNERS_STARS)
-    if not is_int_in_range(amount, STARS_GIVEAWAY_MIN, STARS_GIVEAWAY_MAX):
-        raise ConfigurationError(ConfigurationError.INVALID_STARS_PER_WINNER)
+    check_limit(STARS_WINNERS, winners)
+    check_limit(STARS_GIVEAWAY, amount)
+    check_stars_winners(winners, amount)
     validate_payment_method(payment_method)
 
     with operation(
         logger,
-        "run Stars giveaway for channel '%s' (winners=%s, amount=%s, payment_method='%s')",
+        "run Stars giveaway (channel=%s, winners=%s, amount=%s, payment_method=%s)",
         channel,
         winners,
         amount,
         payment_method,
     ):
-        recipient = await find_channel(
-            client, ApiMethod.SEARCH_STARS_GIVEAWAY_RECIPIENT, STARS_GIVEAWAY_FLOW.page_url, {"query": channel}, channel
-        )
+        recipient = await find_channel(client, STARS_GIVEAWAY_FLOW, {"query": channel}, channel)
         await STARS_GIVEAWAY_FLOW.open(client)
-        await client.call(
-            ApiMethod.UPDATE_STARS_GIVEAWAY_PRICES,
-            {"quantity": winners, "stars": amount},
-            page_url=STARS_GIVEAWAY_FLOW.page_url,
-        )
+        await STARS_GIVEAWAY_FLOW.prices(client, quantity=winners, stars=amount)
         payment = await run_purchase(
             client,
             STARS_GIVEAWAY_FLOW,

@@ -13,7 +13,6 @@ from pyfragment import (
     ConfigurationError,
     FragmentClient,
     FragmentError,
-    InsufficientBalanceError,
     SessionExpiredError,
     TransactionError,
     VerificationError,
@@ -24,8 +23,6 @@ SEED = "word1 word2 ... word24"
 API_KEY = "YOUR_API_KEY"  # tonconsole.com (tonapi, default) or t.me/toncenter
 
 COOKIES = {
-    "stel_ssid": "YOUR_STEL_SSID",
-    "stel_dt": "YOUR_STEL_DT",
     "stel_token": "YOUR_STEL_TOKEN",
     "stel_ton_token": "YOUR_STEL_TON_TOKEN",
 }
@@ -56,9 +53,6 @@ async def main() -> None:
             return
         except ConfigurationError as e:
             print(f"Invalid argument: {e}")
-            return
-        except InsufficientBalanceError as e:
-            print(f"Not enough funds in the wallet: {e}")
             return
         except VerificationError:
             print("Fragment requires identity verification for this purchase.")

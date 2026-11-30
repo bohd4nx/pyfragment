@@ -8,9 +8,9 @@ from curl_cffi.requests import AsyncSession
 
 from pyfragment.enums import ApiError
 from pyfragment.exceptions import SessionExpiredError
-from pyfragment.schemas import has_error
 from pyfragment.transport.api import fragment_request, is_bad_hash, send, status_error
 from pyfragment.transport.page import check_authenticated_page, get_fragment_hash, parent_url
+from pyfragment.utils.errors import has_error
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +36,7 @@ class FragmentTransport:
         return self._session
 
     async def fetch_page(self, url: str) -> str:
-        """Fetch an authenticated Fragment HTML page (e.g. ``/my/usernames``)."""
+        logger.debug("Fetching page (url=%s)", url)
         session = self._get_session()
         response = await send(session.get(url, headers={"referer": parent_url(url)}), url)
         if response.status_code != HTTPStatus.OK:
@@ -53,11 +53,11 @@ class FragmentTransport:
     async def call(self, method: str, data: dict[str, Any] | None, page_url: str) -> dict[str, Any]:
         payload = {"method": method, **(data or {})}
         headers = {**self._headers, "referer": page_url}
-        logger.debug("Starting Fragment API call '%s' on %s", method, page_url)
+        logger.debug("Starting API call (method=%s, page_url=%s)", method, page_url)
         response = await self._request(page_url, headers, payload)
-        logger.debug("Completed Fragment API call '%s' with response keys: %s", method, sorted(response.keys()))
+        logger.debug("Completed API call (method=%s, keys=%s)", method, sorted(response.keys()))
         if err := response.get("error"):
-            logger.debug("Fragment API call '%s' returned error: %s", method, err)
+            logger.debug("API call returned an error (method=%s): %s", method, err)
         if has_error(response, ApiError.ACCESS_DENIED):
             # Fragment answers calls made with a logged-out session or disconnected wallet this way.
             raise SessionExpiredError(SessionExpiredError.ACCESS_DENIED.format(context=method))
@@ -74,6 +74,7 @@ class FragmentTransport:
                 return response
             # The cached hash went stale: drop it and retry once with a fresh one.
             retried_stale = True
+            logger.debug("Cached API hash rejected, fetching a fresh one (page_url=%s)", page_url)
             del self._hashes[page_url]
 
         fragment_hash = await get_fragment_hash(session, page_url)

@@ -9,10 +9,11 @@ Username can be "@username", "username", or "https://t.me/username".
 import asyncio
 
 from pyfragment import (
+    BelowMinimumError,
     ConfigurationError,
     FragmentClient,
     FragmentError,
-    InsufficientBalanceError,
+    InvoiceExpiredError,
     SessionExpiredError,
     TransactionError,
     UserNotFoundError,
@@ -24,8 +25,6 @@ SEED = "word1 word2 ... word24"
 API_KEY = "YOUR_API_KEY"  # tonconsole.com (tonapi, default) or t.me/toncenter
 
 COOKIES = {
-    "stel_ssid": "YOUR_STEL_SSID",
-    "stel_dt": "YOUR_STEL_DT",
     "stel_token": "YOUR_STEL_TOKEN",
     "stel_ton_token": "YOUR_STEL_TON_TOKEN",
 }
@@ -50,14 +49,17 @@ async def main() -> None:
                 show_sender=True,
                 payment_method=PAYMENT_METHOD,
             )
+        except BelowMinimumError as e:
+            print(f"Fragment sells {USERNAME} at least {e.minimum} Stars, not {AMOUNT}.")
+            return
+        except InvoiceExpiredError:
+            print("The invoice expired before it was paid — nothing was charged, run the purchase again.")
+            return
         except UserNotFoundError:
             print(f"User {USERNAME} was not found on fragment.com — check the username and try again.")
             return
         except ConfigurationError as e:
             print(f"Invalid argument: {e}")
-            return
-        except InsufficientBalanceError as e:
-            print(f"Not enough funds in the wallet: {e}")
             return
         except VerificationError:
             print("Fragment requires identity verification for this purchase.")

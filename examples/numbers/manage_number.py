@@ -15,8 +15,6 @@ SEED = "word1 word2 ... word24"
 API_KEY = "YOUR_API_KEY"  # tonconsole.com (tonapi, default) or t.me/toncenter
 
 COOKIES = {
-    "stel_ssid": "YOUR_STEL_SSID",
-    "stel_dt": "YOUR_STEL_DT",
     "stel_token": "YOUR_STEL_TOKEN",
     "stel_ton_token": "YOUR_STEL_TON_TOKEN",
 }
@@ -33,6 +31,7 @@ async def main() -> None:
         api_provider=ApiProvider.TONAPI,  # or ApiProvider.TONCENTER
     ) as client:
         try:
+            await client.toggle_login_codes(NUMBER, can_receive=True)
             result = await client.get_login_code(NUMBER)
         except AnonymousNumberError as e:
             print(f"Could not fetch login code: {e}")

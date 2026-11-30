@@ -1,16 +1,7 @@
 from __future__ import annotations
 
-from decimal import ROUND_CEILING, Decimal, InvalidOperation
-
-
-def to_units(amount: Decimal, decimals: int) -> int:
-    """Smallest units of ``amount``, rounded up: an amount that has to be paid is never underestimated."""
-    return int((amount.scaleb(decimals)).to_integral_value(rounding=ROUND_CEILING))
-
-
-def from_units(units: int, decimals: int) -> Decimal:
-    """Exact ``Decimal`` value of ``units`` smallest units."""
-    return Decimal(units).scaleb(-decimals).quantize(Decimal(1).scaleb(-decimals))
+import re
+from decimal import Decimal, InvalidOperation
 
 
 def parse_amount(raw: object) -> Decimal | None:
@@ -23,3 +14,8 @@ def parse_amount(raw: object) -> Decimal | None:
     except InvalidOperation:
         return None
     return amount if amount.is_finite() and amount >= 0 else None
+
+
+def numbers_in(text: str) -> list[int]:
+    """The whole numbers of Fragment's message, thousands separators dropped: ``"up to 10,000,000"`` -> ``[10000000]``."""
+    return [int(number.replace(",", "")) for number in re.findall(r"\d[\d,]*", text)]
