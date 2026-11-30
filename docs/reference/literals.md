@@ -72,6 +72,10 @@ await client.search_usernames("ton", sort=AuctionSort.PRICE_ASC, filter=AuctionF
 - `GiftAttribute`: `MODEL`, `BACKDROP`, `SYMBOL` — the trait names accepted by `search_gifts(attr=...)`
 - `GiftView`: `GRID` (default, cards), `LIST` (table rows) — the layouts accepted by `search_gifts(view=...)`
 
+## AssetType
+
+`USERNAMES` (`1`), `NUMBERS` (`3`), `GIFTS` (`5`): the `type` of the `getAssetsList` request behind `get_my_usernames()`, `get_my_numbers()` and `get_my_gifts()`. You only need it when calling that method through `client.call()`.
+
 ## StateMode
 
 `NEW`, `PROCESSING`, `DONE` — the `mode` of a purchase page while Fragment processes a transaction.

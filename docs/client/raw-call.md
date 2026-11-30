@@ -39,6 +39,14 @@ Use this carefully:
 - undocumented methods can change without notice,
 - you are responsible for validating returned fields.
 
+## Fetching a page
+
+```python
+html = await client.fetch_page("https://fragment.com/my/assets") -> str
+```
+
+Loads a logged-in Fragment page and returns its HTML. A logged-out answer raises `SessionExpiredError`.
+
 ## Recommended approach
 
 Use dedicated wrappers first, and fallback to `call()` only for missing API surface.
