@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyfragment"
-version = "2026.5.0"
+version = "2026.6.0"
 description = "Async Python client for Fragment.com: buy Telegram Stars and Premium, run giveaways, search usernames, numbers and gifts."
 readme = "README.md"
 license = { text = "MIT" }
