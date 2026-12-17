@@ -6,6 +6,9 @@ from typing import Any
 GRAM_DECIMALS: int = 9
 USDT_DECIMALS: int = 6
 
+# Gas of the wallet's message, kept in the wallet on top of what a group of transfers carries
+TRANSFER_GAS_RESERVE: int = 100_000_000
+
 # TVM exit code of a get-method called on a contract that isn't deployed (toncenter reports it as an error)
 TVM_EXIT_ACCOUNT_NOT_FOUND: int = -13
 
