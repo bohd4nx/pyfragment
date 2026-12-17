@@ -13,11 +13,10 @@ from weakref import WeakKeyDictionary
 from tonutils.clients.protocol import ClientProtocol
 from tonutils.exceptions import ProviderResponseError
 
-from pyfragment.constants.chain import TRANSFER_GAS_RESERVE
 from pyfragment.domains.wallet.models import TransferIntent
 from pyfragment.domains.wallet.transfers.coordinator import LocalTransferCoordinator
 from pyfragment.domains.wallet.transfers.request import TransferRequest
-from pyfragment.exceptions import InsufficientFundsError, ProviderError, TransactionError
+from pyfragment.exceptions import ProviderError, TransactionError
 from pyfragment.utils.transaction import signing_expiry
 
 if TYPE_CHECKING:
@@ -115,9 +114,6 @@ class TransferQueue:
         are called again with the new intent (same ``req_id``, new ``msg_hash``).
         """
         while group:
-            group = await fundable(wallet, group)
-            if not group:
-                return [], []
             signed = await sign_group(wallet, group, seqno)
             rejected = await announce(group, signed.intents)
             if rejected:
@@ -133,28 +129,6 @@ class TransferQueue:
                 await wallet.commit_seqno(signed.params, signed.valid_until)
                 return group, signed.intents
         return [], []
-
-
-async def fundable(wallet: TonWallet, group: list[Entry]) -> list[Entry]:
-    """The entries the wallet can pay for together; the others fail before anything is signed.
-
-    The wallet skips, without an error, whatever its balance can't cover once the messages before it are paid, so
-    this is checked first - with the balance read afresh, and the group's total, not each payment alone.
-    """
-    try:
-        balance = int((await wallet.state()).balance)
-    except Exception as exc:
-        raise ProviderError.from_exception(ProviderError.WALLET_STATE_FAILED, exc) from exc
-    funded: list[Entry] = []
-    committed = TRANSFER_GAS_RESERVE
-    for entry in group:
-        needed = committed + entry.request.amount_nano
-        if needed > balance:
-            fail([entry], InsufficientFundsError.short(balance, needed))
-        else:
-            funded.append(entry)
-            committed = needed
-    return funded
 
 
 class Signed(NamedTuple):

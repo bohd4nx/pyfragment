@@ -49,7 +49,6 @@ from pyfragment.exceptions import (
     RecipientError,
     ServerError,
     SessionExpiredError,
-    InsufficientFundsError,
     TransactionError,
     UnexpectedError,
     UserNotFoundError,
@@ -113,7 +112,6 @@ __all__ = [
     "AnonymousNumberError",
     "ChainError",
     "ProviderError",
-    "InsufficientFundsError",
     "TransactionError",
     "UnexpectedError",
     # enums
