@@ -56,6 +56,9 @@ async def process_transaction(
     body = decode_boc(message.get("payload"))
 
     request = TransferRequest(
+        # tonutils' default mode keeps IGNORE_ERRORS: wallets V5R1 and Telegram Wallet reject external messages
+        # without it. A transfer the wallet can't afford is therefore skipped silently - the queue checks the balance
+        # before signing (`fundable`) and callers must verify the transfer on-chain (`skipped_actions`).
         builder=TONTransferBuilder(destination=parse_destination(message), amount=amount_nano, body=body),
         destination=str(message["address"]),
         amount_nano=amount_nano,
