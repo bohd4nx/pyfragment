@@ -2,48 +2,81 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches-ignore: [master]  # master is checked by Release, which calls this workflow before publishing
   pull_request:
-    branches: ["**"]
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   lint:
-    name: Lint & Format
+    name: Lint
     runs-on: ubuntu-latest
-
+    timeout-minutes: 5
     steps:
     - uses: actions/checkout@v7.0.1
 
-    - uses: actions/setup-python@v7.1.0
+    - uses: astral-sh/setup-uv@v10.4.2
       with:
-        python-version: "3.11"
-        cache: pip
+        python-version: "3.12"
+        enable-cache: true
 
-    - run: pip install ".[dev]"
+    - run: uv sync --extra dev
 
-    - run: ruff check . && ruff format --check . && mypy pyfragment --explicit-package-bases
+    - run: uv run ruff check .
 
-    - run: mypy $(git ls-files 'examples/*.py') --explicit-package-bases
+    - run: uv run ruff format --check .
 
-  test:
+  types:
+    name: Types
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@v7.0.1
+
+    - uses: astral-sh/setup-uv@v10.4.2
+      with:
+        python-version: "3.12"
+        enable-cache: true
+
+    - run: uv sync --extra dev
+
+    - run: uv run mypy pyfragment $(git ls-files 'examples/*.py') --install-types --non-interactive --explicit-package-base
+
+  tests:
     name: Tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
-
     steps:
     - uses: actions/checkout@v7.0.1
 
-    - uses: actions/setup-python@v7.1.0
+    - uses: astral-sh/setup-uv@v10.4.2
       with:
         python-version: ${{ matrix.python-version }}
-        cache: pip
+        enable-cache: true
 
-    - name: Install package and dev dependencies
-      run: pip install ".[dev]"
+    - run: uv sync --extra dev
 
-    - name: Run tests
-      run: pytest
+    - run: uv run pytest
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@v7.0.1
+
+    - uses: astral-sh/setup-uv@v10.4.2
+      with:
+        python-version: "3.12"
+
+    - run: uv build
