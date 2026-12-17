@@ -5,21 +5,20 @@
 ```bash
 git clone https://github.com/bohd4nx/pyfragment.git
 cd pyfragment
-pip install -e ".[dev]"
+uv sync --extra dev
 ```
 
 ## Running checks
 
 ```bash
 # Lint and format
-ruff check . --fix && ruff format .
+uv run ruff check . --fix && uv run ruff format .
 
 # Type check (the library, and the examples so they don't rot)
-mypy pyfragment --explicit-package-bases
-mypy $(git ls-files 'examples/*.py') --explicit-package-bases
+uv run mypy pyfragment $(git ls-files 'examples/*.py') --install-types --non-interactive --explicit-package-base
 
 # Tests
-pytest
+uv run pytest
 ```
 
 All of them must pass before opening a PR (CI runs the same commands).
@@ -52,7 +51,7 @@ tests/                — pytest suite mirroring the package (tests/domains/purc
   support/            — fake_fragment.py (a scripted Fragment API), fake_ton.py (an in-memory blockchain API that signs with real
                         wallets), signing.py (reads a signed message back), data.py (throwaway credentials), fixtures.py (loaders)
   fixtures/           — real fragment.com responses and chain data (html/, json/, chain/); see its README
-examples/             — runnable usage examples (excluded from CI)
+examples/             — runnable usage examples (type-checked in CI, never run)
 ```
 
 ## Conventions
