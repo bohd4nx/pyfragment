@@ -1,0 +1,105 @@
+name: Release
+
+on:
+  push:
+    branches: [master]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  version:
+    name: Version
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      value: ${{ steps.read.outputs.value }}
+      is-new: ${{ steps.tag.outputs.is-new }}
+    steps:
+    - uses: actions/checkout@v7.0.1
+
+    - name: Read version from pyproject.toml
+      id: read
+      run: echo "value=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)" >> "$GITHUB_OUTPUT"
+
+    - name: Check the tag
+      id: tag
+      run: |
+        if git ls-remote --exit-code --tags origin "refs/tags/v${{ steps.read.outputs.value }}" > /dev/null; then
+          echo "is-new=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "is-new=true" >> "$GITHUB_OUTPUT"
+        fi
+
+  build:
+    name: Build
+    needs: version
+    if: needs.version.outputs.is-new == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@v7.0.1
+
+    - uses: astral-sh/setup-uv@v10.4.2
+      with:
+        python-version: "3.12"
+
+    - run: uv build
+
+    - uses: actions/upload-artifact@v7.0.2
+      with:
+        name: dist
+        path: dist/*
+
+  pypi:
+    name: PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: pypi
+      url: https://pypi.org/project/pyfragment/
+    permissions:
+      id-token: write
+    steps:
+    - uses: actions/download-artifact@v8.0.2
+      with:
+        name: dist
+        path: dist
+
+    - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    name: GitHub Release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@v7.0.1
+
+    - uses: actions/download-artifact@v8.0.2
+      with:
+        name: dist
+        path: dist
+
+    - name: Extract the latest changelog entry
+      run: awk '/^## \[Unreleased\]/{next} /^## \[/{if(found) exit; found=1; next} found && !/^---$/{print}' CHANGELOG.md > release-notes.md
+
+    - uses: softprops/action-gh-release@v3.0.6
+      with:
+        tag_name: v${{ needs.version.outputs.value }}
+        name: v${{ needs.version.outputs.value }}
+        body_path: release-notes.md
+        files: dist/*
+        make_latest: true
