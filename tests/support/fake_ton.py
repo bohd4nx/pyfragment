@@ -24,7 +24,7 @@ class FakeTon:
 
     def __init__(
         self,
-        balance: int = 10_000_000_000,
+        balance: int = 1_000_000_000_000,
         state: ContractState = ContractState.ACTIVE,
         seqno: int = 5,
         data_raw: str | None = None,
