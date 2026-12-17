@@ -7,7 +7,7 @@ Every purchase ends with a GRAM (ex TON) transfer signed by your wallet. This pa
 - **A transfer is signed and sent once.** A second payment is never made.
 - **A transfer expires.** The signed message is valid for at most 60 seconds, and never past the deadline Fragment set for the invoice. An already-expired invoice is not paid.
 - **Send errors are logged, not raised.** The blockchain provider's answer to the send call is not the source of truth — toncenter answers 500 to some sends that went through. Only a definite rejection (HTTP 4xx other than 429) raises `ProviderError` with `retryable=False`.
-- **Fragment's payload is signed byte for byte**, in exact integer units. The balance is not checked: a wallet that can't pay fails on-chain and Fragment never confirms the transfer (`confirmed=False`). Check it first with `get_wallet()`.
+- **Fragment's payload is signed byte for byte**, in exact integer units. Before a group is signed, the wallet balance is read afresh and the group is checked as a whole, plus a 0.1 GRAM gas reserve. A payment the wallet can't cover fails with `InsufficientFundsError` (`retryable=False`) and nothing is signed for it; the others go out. Still confirm on-chain: V5R1 and Telegram Wallet require `IGNORE_ERRORS` in the send mode, so a transfer the chain refuses is skipped without an error, and Fragment never confirms it (`confirmed=False`).
 - **Purchases run concurrently; only signing and sending is serialized.** Waiting for Fragment's confirmation never holds up another purchase. Processes that share a seed pass one shared `TransferCoordinator` (for example backed by Redis) to the client. Keep the system clock synced (NTP).
 
 ## Concurrency and batching

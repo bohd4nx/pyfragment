@@ -29,6 +29,7 @@ Tell failures apart by exception class and attributes, never by message text.
   - `ChainError` — the GRAM (ex TON) side
     - `ProviderError` — tonapi/toncenter failed: `status` (retryable)
     - `TransactionError` — Fragment's transaction can't be signed (invalid, or its invoice expired: retryable)
+    - `InsufficientFundsError` — the wallet can't pay for the transfer on top of the others in its message; nothing was sent
   - `UnexpectedError`
 
 ## Did money leave the wallet?
@@ -65,6 +66,7 @@ except FragmentError as error:
 - Premium giveaway: `ConfigurationError`, `ChannelNotFoundError`, `AboveMaximumError`, `InvoiceExpiredError`, `VerificationError`
 - `link_wallet()`: `WalletAlreadyLinkedError`
 - Any call to Fragment: `SessionExpiredError`, `HTTPStatusError`, `ServerError`, `NetworkError`
+- Any purchase or giveaway, at the transfer step: `InsufficientFundsError`, `TransactionError`, `ProviderError`
 - Wallet and transfer lookups: `ProviderError`
 
 ## Canonical messages
