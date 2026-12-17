@@ -4,6 +4,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from ton_core import SendMode
 from tonutils.contracts.wallet import ExternalMessage, TONTransferBuilder
 
 from pyfragment.domains.wallet.models import TransferIntent
@@ -56,7 +57,14 @@ async def process_transaction(
     body = decode_boc(message.get("payload"))
 
     request = TransferRequest(
-        builder=TONTransferBuilder(destination=parse_destination(message), amount=amount_nano, body=body),
+        # Without IGNORE_ERRORS (tonutils' default), a transfer the wallet can't afford is silently skipped while the
+        # transaction still reports success; here it fails visibly and nothing is sent.
+        builder=TONTransferBuilder(
+            destination=parse_destination(message),
+            amount=amount_nano,
+            body=body,
+            send_mode=SendMode.PAY_GAS_SEPARATELY,
+        ),
         destination=str(message["address"]),
         amount_nano=amount_nano,
         comment=body_comment(body),
