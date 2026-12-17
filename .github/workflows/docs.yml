@@ -1,0 +1,43 @@
+name: Docs
+
+on:
+  push:
+    branches: [docs]
+  pull_request:
+    branches: [docs]
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check structure and links
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@v7.0.1
+
+    - name: SUMMARY lists every page and every link resolves
+      run: |
+        python3 - <<'PY'
+        import glob, os, re, sys
+
+        root = "docs"
+        summary = open(f"{root}/SUMMARY.md").read()
+        listed = set(re.findall(r"\]\(([^)]+\.md)\)", summary))
+        pages = {os.path.relpath(p, root) for p in glob.glob(f"{root}/**/*.md", recursive=True)} - {"SUMMARY.md"}
+
+        errors = [f"not in SUMMARY: {p}" for p in sorted(pages - listed)]
+        errors += [f"SUMMARY points nowhere: {p}" for p in sorted(listed - pages)]
+        for page in pages:
+            for link in re.findall(r"\]\(([^)#:]+\.md)(?:#[^)]*)?\)", open(f"{root}/{page}").read()):
+                if not os.path.exists(os.path.join(root, os.path.dirname(page), link)):
+                    errors.append(f"{page}: broken link {link}")
+
+        print("\n".join(errors) or "ok")
+        sys.exit(bool(errors))
+        PY
