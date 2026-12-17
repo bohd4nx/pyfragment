@@ -7,6 +7,18 @@ and this project uses [Calendar Versioning](https://calver.org/) (`YYYY.MINOR.MI
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `InsufficientFundsError`: before a group of transfers is signed, the wallet balance is read afresh and the group is
+  checked as a whole (plus a 0.1 GRAM gas reserve). The payments the wallet can't cover fail with it and nothing is
+  signed for them; the others go out. Without this a wallet silently skips a transfer it can't afford and the
+  transaction still looks successful on-chain. Wallets V5R1 and Telegram Wallet require `IGNORE_ERRORS` in the send
+  mode, so it stays, and callers should still verify a transfer on-chain (`skipped_actions` of the action phase).
+
+---
+
 ## [2026.6.0] — 2026-11-30
 
 ### Added
