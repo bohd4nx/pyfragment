@@ -1,22 +1,39 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.session
+*.session-*
+
 # Python
 __pycache__/
 *.py[cod]
 .venv/
+venv/
+*.egg-info/
 build/
 dist/
-*.egg-info/
-
-# Tools
 .mypy_cache/
-.pytest_cache/
 .ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
 
-# Local only
+# Logs
+*.log
+
+# Editors and local files
+.DS_Store
+.idea/
+.vscode/
+.claude/
+.playwright-mcp/
+SERVER.md
+SERVERS.md
+
+# Project
 sandbox/
 *-docs/
 uv.lock
-
-# IDE and OS
-.vscode/
-.idea/
-.DS_Store
