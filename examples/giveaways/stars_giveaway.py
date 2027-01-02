@@ -14,6 +14,7 @@ from pyfragment import (
     ConfigurationError,
     FragmentClient,
     FragmentError,
+    InsufficientFundsError,
     InvalidPackageError,
     SessionExpiredError,
     TransactionError,
@@ -68,7 +69,7 @@ async def main() -> None:
         except SessionExpiredError:
             print("Fragment session expired — copy fresh cookies from fragment.com.")
             return
-        except TransactionError as e:
+        except (InsufficientFundsError, TransactionError) as e:
             print(f"Transaction failed, nothing was paid: {e}")
             return
         except FragmentError as e:
