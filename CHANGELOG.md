@@ -20,6 +20,10 @@ and this project uses [Calendar Versioning](https://calver.org/) (`YYYY.MINOR.MI
   - The check doesn't replace on-chain verification (`skipped_actions` of the action phase): the send mode keeps
     `IGNORE_ERRORS`, which wallets V5R1 and Telegram Wallet require.
 
+### Changed
+
+- The minimum `curl-cffi` is `0.18.0`.
+
 ---
 
 ## [2026.6.0] — 2026-11-30
