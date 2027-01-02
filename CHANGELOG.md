@@ -11,11 +11,14 @@ and this project uses [Calendar Versioning](https://calver.org/) (`YYYY.MINOR.MI
 
 ### Added
 
-- `InsufficientFundsError`: before a group of transfers is signed, the wallet balance is read afresh and the group is
-  checked as a whole (plus a 0.1 GRAM gas reserve). The payments the wallet can't cover fail with it and nothing is
-  signed for them; the others go out. Without this a wallet silently skips a transfer it can't afford and the
-  transaction still looks successful on-chain. Wallets V5R1 and Telegram Wallet require `IGNORE_ERRORS` in the send
-  mode, so it stays, and callers should still verify a transfer on-chain (`skipped_actions` of the action phase).
+- `InsufficientFundsError` (a `ChainError`, not retryable, exported from `pyfragment`): a payment the wallet can't pay
+  for is now refused before it is signed. Until now the wallet skipped such a transfer silently and the transaction
+  still looked successful on-chain.
+  - The balance is read afresh before every group is signed, and the group is counted as a whole, plus a 0.1 GRAM gas
+    reserve. Only the payments that don't fit fail, the others go out.
+  - Only the GRAM a transfer carries is checked. A USDT balance that is too low is not detected up front.
+  - The check doesn't replace on-chain verification (`skipped_actions` of the action phase): the send mode keeps
+    `IGNORE_ERRORS`, which wallets V5R1 and Telegram Wallet require.
 
 ---
 
