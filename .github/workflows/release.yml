@@ -96,7 +96,7 @@ jobs:
     - name: Extract the latest changelog entry
       run: awk '/^## \[Unreleased\]/{next} /^## \[/{if(found) exit; found=1; next} found && !/^---$/{print}' CHANGELOG.md > release-notes.md
 
-    - uses: softprops/action-gh-release@v3.0.6
+    - uses: softprops/action-gh-release@v3.1.1
       with:
         tag_name: v${{ needs.version.outputs.value }}
         name: v${{ needs.version.outputs.value }}
