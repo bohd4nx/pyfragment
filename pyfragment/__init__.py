@@ -41,6 +41,7 @@ from pyfragment.exceptions import (
     FragmentAPIError,
     FragmentError,
     HTTPStatusError,
+    InsufficientFundsError,
     InvalidPackageError,
     InvoiceExpiredError,
     NetworkError,
@@ -112,6 +113,7 @@ __all__ = [
     "AnonymousNumberError",
     "ChainError",
     "ProviderError",
+    "InsufficientFundsError",
     "TransactionError",
     "UnexpectedError",
     # enums

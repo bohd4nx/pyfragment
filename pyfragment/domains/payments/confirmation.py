@@ -30,8 +30,9 @@ async def confirm_purchase(
     Mirrors what fragment.com's frontend does after a wallet sends a transaction: it posts the signed boc to the
     `confirm_method` named in the transaction payload (e.g. "confirmReq", with `confirm_params` such as
     `{"id": req_id}`), then long-polls the page's state endpoint until it reports `need_update: false`, for at most
-    ``client.confirm_timeout`` seconds. The transfer has already succeeded by now, so failures here are logged and
-    only leave the purchase unconfirmed.
+    ``client.confirm_timeout`` seconds. The transfer is already sent by now but not necessarily on-chain (another
+    sender of the wallet may have taken its seqno), so failures here are logged and only leave the purchase
+    unconfirmed.
     """
     link = TransactionLink.from_response(transaction_data)
     dh = state_nonce()

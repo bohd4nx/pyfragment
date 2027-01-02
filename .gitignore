@@ -1,51 +1,39 @@
-# Build / packaging
-build/
-dist/
-*.egg-info/
-.installed.cfg
-*.egg
-wheels/
-sdist/
-develop-eggs/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-var/
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.session
+*.session-*
 
-# Python cache
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-
-# Virtual environment
-venv/
 .venv/
-
-# Credentials / local-only dirs (never commit)
-sandbox/
-scripts/
-
-# Docs build
-*-docs/
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Lock file (not shipped with the package)
-uv.lock
+venv/
+*.egg-info/
+build/
+dist/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
 
 # Logs
 *.log
+
+# Editors and local files
+.DS_Store
+.idea/
+.vscode/
+.claude/
+.playwright-mcp/
+SERVER.md
+SERVERS.md
+
+# Project
+sandbox/
+*-docs/
+uv.lock

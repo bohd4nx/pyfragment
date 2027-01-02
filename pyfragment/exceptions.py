@@ -278,6 +278,18 @@ class TransactionError(ChainError):
         return cls(cls.EXPIRED.format(valid_until=valid_until), retryable=True)
 
 
+class InsufficientFundsError(ChainError):
+    """The wallet can't pay for this transfer on top of the others in its message. Nothing was sent."""
+
+    INSUFFICIENT = (
+        "The wallet holds {balance} nanograms, the transfer needs {needed} with the gas reserve and the transfers ahead of it."
+    )
+
+    @classmethod
+    def short(cls, balance: int, needed: int) -> InsufficientFundsError:
+        return cls(cls.INSUFFICIENT.format(balance=balance, needed=needed), retryable=False)
+
+
 class UnexpectedError(FragmentError):
     """Raised when an unexpected error occurs during an API call. Nothing was sent."""
 
@@ -310,5 +322,6 @@ __all__ = [
     "ChainError",
     "ProviderError",
     "TransactionError",
+    "InsufficientFundsError",
     "UnexpectedError",
 ]

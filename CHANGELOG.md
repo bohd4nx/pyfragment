@@ -7,6 +7,25 @@ and this project uses [Calendar Versioning](https://calver.org/) (`YYYY.MINOR.MI
 
 ---
 
+## [2027.0.1] — 2027-01-02
+
+### Added
+
+- `InsufficientFundsError` (a `ChainError`, not retryable, exported from `pyfragment`): a payment the wallet can't pay
+  for is now refused before it is signed. Until now the wallet skipped such a transfer silently and the transaction
+  still looked successful on-chain.
+  - The balance is read afresh before every group is signed, and the group is counted as a whole, plus a 0.1 GRAM gas
+    reserve. Only the payments that don't fit fail, the others go out.
+  - Only the GRAM a transfer carries is checked. A USDT balance that is too low is not detected up front.
+  - The check doesn't replace on-chain verification (`skipped_actions` of the action phase): the send mode keeps
+    `IGNORE_ERRORS`, which wallets V5R1 and Telegram Wallet require.
+
+### Changed
+
+- The minimum `curl-cffi` is `0.18.0`.
+
+---
+
 ## [2026.6.0] — 2026-11-30
 
 ### Added
@@ -603,6 +622,7 @@ The TON blockchain has been rebranded to **GRAM (ex TON)**. All identifiers, mes
 - `py.typed` marker — full PEP 561 typing support for type-checkers
 - `__repr__` on all result types for readable debug output
 
+[2027.0.1]: https://github.com/bohd4nx/pyfragment/compare/v2026.6.0...v2027.0.1
 [2026.6.0]: https://github.com/bohd4nx/pyfragment/compare/v2026.5.0...v2026.6.0
 [2026.5.0]: https://github.com/bohd4nx/pyfragment/compare/v2026.4.0...v2026.5.0
 [2026.4.0]: https://github.com/bohd4nx/pyfragment/releases/tag/v2026.4.0

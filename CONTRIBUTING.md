@@ -5,21 +5,20 @@
 ```bash
 git clone https://github.com/bohd4nx/pyfragment.git
 cd pyfragment
-pip install -e ".[dev]"
+uv sync --extra dev
 ```
 
 ## Running checks
 
 ```bash
 # Lint and format
-ruff check . --fix && ruff format .
+uv run ruff check . --fix && uv run ruff format .
 
 # Type check (the library, and the examples so they don't rot)
-mypy pyfragment --explicit-package-bases
-mypy $(git ls-files 'examples/*.py') --explicit-package-bases
+uv run mypy pyfragment $(git ls-files 'examples/*.py') --install-types --non-interactive --explicit-package-bases
 
 # Tests
-pytest
+uv run pytest
 ```
 
 All of them must pass before opening a PR (CI runs the same commands).
@@ -52,7 +51,7 @@ tests/                — pytest suite mirroring the package (tests/domains/purc
   support/            — fake_fragment.py (a scripted Fragment API), fake_ton.py (an in-memory blockchain API that signs with real
                         wallets), signing.py (reads a signed message back), data.py (throwaway credentials), fixtures.py (loaders)
   fixtures/           — real fragment.com responses and chain data (html/, json/, chain/); see its README
-examples/             — runnable usage examples (excluded from CI)
+examples/             — runnable usage examples (type-checked in CI, never run)
 ```
 
 ## Conventions
@@ -68,7 +67,7 @@ examples/             — runnable usage examples (excluded from CI)
 - Errors: raise a `FragmentError` subclass with a message template defined on the exception class; wrap a whole operation with `domains.base.operation()`. Don't log what you raise: the caller decides.
 - Logs: one capitalized sentence without a trailing period, then the context as `key=value` pairs in parentheses, then `: %s` for an error (`Failed to purchase Stars (username=%s, amount=%s): %s`). Values are never quoted. Debug for the flow, warning only for something that went wrong after money was sent.
 - The library is a thin wrapper: no retries besides Fragment's 429; the blockchain provider client retries by tonutils' own policy. Report failures with a `retryable` flag and let the caller decide.
-- Money: amounts are exact integer units (`utils/money.py`), never floats. A transfer is signed and sent once, there is no balance pre-check, and Fragment's confirmation API is the source of truth for whether it landed.
+- Money: amounts are exact integer units (`utils/money.py`), never floats. A transfer is signed and sent once. Its group's balance is read afresh before signing (`InsufficientFundsError` for what the wallet can't cover), but Fragment's confirmation API stays the source of truth for whether it landed.
 - tonutils swallows provider failures in some calls (`wallet.refresh()` turns a bad API key into an empty wallet): use the strict helpers on `domains/wallet/wallet.py`'s `TonWallet`.
 - Parser changes are checked against real markup: add or refresh a trimmed response under `tests/fixtures/` (see its README).
 - Tests mirror the package: `tests/<package path>/test_<module>.py`, one class per unit, names that say the behaviour. Script Fragment's answers with the `fragment` fixture and use `fake_ton` for the chain; nothing in the suite touches the network.

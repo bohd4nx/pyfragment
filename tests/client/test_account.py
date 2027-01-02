@@ -77,5 +77,5 @@ class TestGetWallet:
     async def test_reports_the_funded_wallet(self, client: FragmentClient, fake_ton: FakeTon) -> None:
         info = await client.get_wallet()
 
-        assert info.gram_balance == Decimal(10)
+        assert info.gram_balance == Decimal(fake_ton.balance) / 10**9
         assert info.state == fake_ton.state.value

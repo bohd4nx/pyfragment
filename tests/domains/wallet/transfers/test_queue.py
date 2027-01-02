@@ -9,7 +9,14 @@ from typing import Any
 
 import pytest
 
-from pyfragment import FragmentClient, LocalTransferCoordinator, ProviderError, TransactionError, TransferIntent
+from pyfragment import (
+    FragmentClient,
+    InsufficientFundsError,
+    LocalTransferCoordinator,
+    ProviderError,
+    TransactionError,
+    TransferIntent,
+)
 from pyfragment.domains.wallet.transfers import process_transaction
 from pyfragment.domains.wallet.transfers.queue import Entry, drop_expired, queue_for
 from pyfragment.domains.wallet.transfers.request import TransferRequest
@@ -332,6 +339,26 @@ class TestCancellation:
 
         assert all(isinstance(result, asyncio.CancelledError) for result in results)
         assert fake_ton.sent == []
+
+
+class TestFunds:
+    async def test_transfer_the_wallet_cannot_cover_is_refused_before_it_is_signed(
+        self, fake_ton: FakeTon, client: FragmentClient
+    ) -> None:
+        fake_ton.balance = 500_000_000  # the link asks for 0.7676 GRAM
+        with pytest.raises(InsufficientFundsError):
+            await process_transaction(client, link())
+        assert fake_ton.sent == []
+
+    async def test_a_group_goes_out_only_as_far_as_the_balance_carries(
+        self, fake_ton: FakeTon, make_client: MakeClient
+    ) -> None:
+        fake_ton.balance = 2_000_000_000  # two payments of 0.7676 GRAM plus the gas reserve, not three
+        results = await asyncio.gather(
+            *(process_transaction(make_client(max_batch=10), link()) for _ in range(3)), return_exceptions=True
+        )
+        assert sum(isinstance(result, InsufficientFundsError) for result in results) == 1
+        assert sizes(fake_ton) == [2]
 
 
 class TestSending:
