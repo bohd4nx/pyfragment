@@ -136,11 +136,7 @@ class TransferQueue:
 
 
 async def fundable(wallet: TonWallet, group: list[Entry]) -> list[Entry]:
-    """The entries the wallet can pay for together; the others fail before anything is signed.
-
-    The wallet skips, without an error, whatever its balance can't cover once the messages before it are paid, so
-    this is checked first - with the balance read afresh, and the group's total, not each payment alone.
-    """
+    """The entries whose GRAM total the freshly read balance covers; the others fail before anything is signed."""
     try:
         balance = int((await wallet.state()).balance)
     except Exception as exc:

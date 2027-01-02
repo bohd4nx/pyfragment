@@ -281,7 +281,9 @@ class TransactionError(ChainError):
 class InsufficientFundsError(ChainError):
     """The wallet can't pay for this transfer on top of the others in its message. Nothing was sent."""
 
-    INSUFFICIENT = "The wallet holds {balance} nanograms, the transfer needs {needed} (and the gas reserve)."
+    INSUFFICIENT = (
+        "The wallet holds {balance} nanograms, the transfer needs {needed} with the gas reserve and the transfers ahead of it."
+    )
 
     @classmethod
     def short(cls, balance: int, needed: int) -> InsufficientFundsError:
