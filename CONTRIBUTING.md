@@ -15,7 +15,7 @@ uv sync --extra dev
 uv run ruff check . --fix && uv run ruff format .
 
 # Type check (the library, and the examples so they don't rot)
-uv run mypy pyfragment $(git ls-files 'examples/*.py') --install-types --non-interactive --explicit-package-base
+uv run mypy pyfragment $(git ls-files 'examples/*.py') --install-types --non-interactive --explicit-package-bases
 
 # Tests
 uv run pytest

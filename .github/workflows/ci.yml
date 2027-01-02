@@ -46,7 +46,7 @@ jobs:
 
     - run: uv sync --extra dev
 
-    - run: uv run mypy pyfragment $(git ls-files 'examples/*.py') --install-types --non-interactive --explicit-package-base
+    - run: uv run mypy pyfragment $(git ls-files 'examples/*.py') --install-types --non-interactive --explicit-package-bases
 
   tests:
     name: Tests (Python ${{ matrix.python-version }})
