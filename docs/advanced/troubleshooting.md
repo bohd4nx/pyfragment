@@ -27,7 +27,9 @@ If `get_wallet()` shows an address your wallet app doesn't, the `wallet_version`
 
 ## Balance/transaction failures
 
-- An underfunded wallet isn't detected up front: the transfer fails on-chain, nothing is paid and `confirmed` stays `False`, exactly as for a slow confirmation. Check the balance with `get_wallet()` first, and look the transfer up by `transaction_id` before retrying. A wallet that can't even pay the fee never advances its seqno, so the next payments of that wallet wait for the unlanded message to expire (up to 60 seconds each); after 15 seconds the log says `The previous transfer has not landed yet, is the wallet funded?`.
+- `InsufficientFundsError`: the wallet's GRAM balance doesn't cover the transfer, the ones ahead of it in the same message and the 0.1 GRAM gas reserve. Nothing was signed for it; top up the wallet and start the purchase again.
+- A USDT balance that is too low isn't detected up front: the transfer fails on-chain and `confirmed` stays `False`, exactly as for a slow confirmation. Check it with `get_wallet()` first, and look the transfer up by `transaction_id` before retrying.
+- The log line `The previous transfer has not landed yet, is the wallet funded?` means the last message hasn't advanced the wallet's seqno after 15 seconds; the next payments wait until it lands or expires (up to 60 seconds).
 - `ProviderError`: tonapi/toncenter failed (a rejected API key shows up here with the provider's message, e.g.
   `401 invalid token`). Nothing was sent.
 - USDT has to be on the **Fragment-linked wallet**.
@@ -37,8 +39,8 @@ If `get_wallet()` shows an address your wallet app doesn't, the `wallet_version`
 The transfer was signed and sent — `transaction_id` is set. `confirmed` is a separate, best-effort signal: after
 sending, the client reports the transaction to Fragment and waits up to ~60s (`confirm_timeout`) for Fragment's own
 backend to acknowledge it. `False` usually means that acknowledgement didn't arrive in time (slow Fragment backend,
-network blip) although the payment went through. It is also what an underfunded wallet looks like, because its
-transfer fails on-chain and Fragment never confirms it. So don't retry on it blindly, and don't assume it was paid:
+network blip) although the payment went through. It is also what a transfer that failed on-chain looks like (for
+example, not enough USDT), because Fragment never confirms it. So don't retry on it blindly, and don't assume it was paid:
 look the transfer up on-chain by `transaction_id` (or the `Ref#…` in `comment`) and check the balance with
 `get_wallet()`. The reverse holds too: Fragment confirms per session, so `confirmed=True` can come from another
 purchase running at the same time. See [Result Models](../reference/models.md#confirmed).

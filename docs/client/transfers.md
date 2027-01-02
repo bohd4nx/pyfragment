@@ -7,7 +7,7 @@ Every purchase ends with a GRAM (ex TON) transfer signed by your wallet. This pa
 - **A transfer is signed and sent once.** A second payment is never made.
 - **A transfer expires.** The signed message is valid for at most 60 seconds, and never past the deadline Fragment set for the invoice. An already-expired invoice is not paid.
 - **Send errors are logged, not raised.** The blockchain provider's answer to the send call is not the source of truth — toncenter answers 500 to some sends that went through. Only a definite rejection (HTTP 4xx other than 429) raises `ProviderError` with `retryable=False`.
-- **Fragment's payload is signed byte for byte**, in exact integer units. Before a group is signed, the wallet balance is read afresh and the group is checked as a whole, plus a 0.1 GRAM gas reserve. A payment the wallet can't cover fails with `InsufficientFundsError` (`retryable=False`) and nothing is signed for it; the others go out. Still confirm on-chain: V5R1 and Telegram Wallet require `IGNORE_ERRORS` in the send mode, so a transfer the chain refuses is skipped without an error, and Fragment never confirms it (`confirmed=False`).
+- **Fragment's payload is signed byte for byte**, in exact integer units. Before a group is signed, the wallet balance is read afresh and the group is checked as a whole, plus a 0.1 GRAM gas reserve. A payment the wallet can't cover fails with `InsufficientFundsError` (`retryable=False`) and nothing is signed for it; the others go out. Only the GRAM a transfer carries is checked, not the USDT balance. Still confirm on-chain: V5R1 and Telegram Wallet require `IGNORE_ERRORS` in the send mode, so a transfer the chain refuses is skipped without an error, and Fragment never confirms it (`confirmed=False`).
 - **Purchases run concurrently; only signing and sending is serialized.** Waiting for Fragment's confirmation never holds up another purchase. Processes that share a seed pass one shared `TransferCoordinator` (for example backed by Redis) to the client. Keep the system clock synced (NTP).
 
 ## Concurrency and batching
@@ -87,7 +87,7 @@ If the callback raises, that payment is not sent (the other payments of its grou
 
 ## `confirmed`
 
-After paying, the client reports the transfer to Fragment and waits up to `confirm_timeout` seconds (default `60`, `0` to skip waiting) for Fragment to acknowledge it. `confirmed=False` usually means Fragment was slow, but it is also what an underfunded wallet looks like: its transfer fails on-chain and Fragment never confirms it. **Don't retry just because `confirmed` is `False`, and don't assume it was paid either: look the transfer up on-chain by `transaction_id` (or the `Ref#…` in `comment`) first.**
+After paying, the client reports the transfer to Fragment and waits up to `confirm_timeout` seconds (default `60`, `0` to skip waiting) for Fragment to acknowledge it. `confirmed=False` usually means Fragment was slow, but it is also what a transfer that failed on-chain looks like (for example, not enough USDT): Fragment never confirms it. **Don't retry just because `confirmed` is `False`, and don't assume it was paid either: look the transfer up on-chain by `transaction_id` (or the `Ref#…` in `comment`) first.**
 
 Fragment reports its progress per session, not per invoice. With several purchases in flight (and always with batching), `confirmed=True` can reflect another purchase's payment. The proof that a payment went out is its transfer on-chain: look it up by the `Ref#…` in `comment`, or by `msg_hash` from `on_transfer_prepared`.
 
